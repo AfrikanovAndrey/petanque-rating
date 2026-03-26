@@ -19,6 +19,7 @@ import Licenses from "./pages/Licenses";
 import Clubs from "./pages/Clubs";
 import ClubDetail from "./pages/ClubDetail";
 import PersonalDataPolicy from "./pages/PersonalDataPolicy";
+import RulesQuiz from "./pages/RulesQuiz";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminTournaments from "./pages/admin/AdminTournaments";
@@ -177,6 +178,15 @@ function App() {
               element={
                 <Layout>
                   <PersonalDataPolicy />
+                </Layout>
+              }
+            />
+
+            <Route
+              path="/rules-quiz"
+              element={
+                <Layout>
+                  <RulesQuiz />
                 </Layout>
               }
             />
