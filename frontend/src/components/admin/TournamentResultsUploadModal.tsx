@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { adminApi } from "../../services/api";
 import { TournamentCategory, TournamentType } from "../../types";
 import {
-  formatDate,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentTypeIcons,
   getTournamentTypeText,
@@ -31,6 +31,7 @@ export interface TournamentResultsUploadModalTournament {
   id: number;
   name: string;
   date: string;
+  end_date?: string | null;
   type: TournamentType;
   category: string;
 }
@@ -502,7 +503,7 @@ const TournamentResultsUploadModal: React.FC<
               <div>
                 <dt className="text-gray-500">Дата</dt>
                 <dd className="font-medium text-gray-900">
-                  {formatDate(tournament.date)}
+                  {formatTournamentDate(tournament.date, tournament.end_date)}
                 </dd>
               </div>
               <div>
@@ -584,6 +585,7 @@ const TournamentResultsUploadModal: React.FC<
               >
                 <option value="">Выберите тип турнира</option>
                 <option value={TournamentType.TRIPLETTE}>Триплеты</option>
+                <option value={TournamentType.TEAM}>Командный</option>
                 <option value={TournamentType.DOUBLETTE_MALE}>
                   Дуплеты мужские
                 </option>
@@ -625,6 +627,7 @@ const TournamentResultsUploadModal: React.FC<
               >
                 <option value="1">1-я категория (РФП)</option>
                 <option value="2">2-я категория (Региональный)</option>
+                <option value="4">Чемпионат</option>
                 <option value="3">Без рейтинга</option>
               </select>
               {errors.tournament_category && (

@@ -18,8 +18,8 @@ import {
   TournamentType,
 } from "../types";
 import {
-  formatDate,
   formatDateTime,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentStatusText,
   getTournamentTypeText,
@@ -92,7 +92,8 @@ function buildInfoSection(data: TournamentFinishedPageData): string {
     <section class="section keep-together">
       <h2>Сведения о турнире</h2>
       <dl class="info">
-        <div><dt>Дата проведения</dt><dd>${escapeHtml(formatDate(String(tournament.date ?? "")))}</dd></div>
+        <div><dt>Дата проведения</dt><dd>${escapeHtml(formatTournamentDate(String(tournament.date ?? ""), tournament.end_date))}</dd></div>
+        <div><dt>Место проведения</dt><dd>${escapeHtml(tournament.venue || "—")}</dd></div>
         <div><dt>Тип</dt><dd>${escapeHtml(getTournamentTypeText(tournament.type as TournamentType) ?? "—")}</dd></div>
         <div><dt>Категория</dt><dd>${escapeHtml(getTornamentCategoryText(tournament.category ?? "NO_RATING") ?? "—")}</dd></div>
         <div><dt>Статус</dt><dd>${escapeHtml(getTournamentStatusText(tournament.status))}</dd></div>

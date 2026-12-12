@@ -146,6 +146,7 @@ export function parseRegistrationRosterJson(
 
 export function getExpectedSlotCount(type: TournamentType): number {
   switch (type) {
+    case TournamentType.TEAM:
     case TournamentType.TRIPLETTE:
       return 4;
     case TournamentType.DOUBLETTE_MALE:

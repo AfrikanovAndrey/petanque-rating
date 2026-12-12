@@ -23,8 +23,8 @@ import {
   TournamentType,
 } from "../../types";
 import {
-  formatDate,
   formatDateTime,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentTypeIcons,
   getTournamentTypeText,
@@ -352,7 +352,13 @@ const AdminTournamentInProgress: React.FC = () => {
               <div>
                 <dt className="text-gray-500">Дата проведения</dt>
                 <dd className="mt-0.5 font-medium text-gray-900">
-                  {formatDate(tournament.date)}
+                  {formatTournamentDate(tournament.date, tournament.end_date)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-500">Место проведения</dt>
+                <dd className="mt-0.5 font-medium text-gray-900">
+                  {tournament.venue || "—"}
                 </dd>
               </div>
               <div>
@@ -701,6 +707,7 @@ const AdminTournamentInProgress: React.FC = () => {
           id: tournamentId,
           name: tournament.name,
           date: tournament.date as string,
+          end_date: tournament.end_date,
           type: tournament.type as TournamentType,
           category: tournament.category,
         }}

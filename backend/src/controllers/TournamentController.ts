@@ -64,27 +64,6 @@ function sqlDateToYyyyMmDd(value: string | Date): string {
 
 export class TournamentController {
   /**
-   * Преобразование TournamentCategoryEnum в строковое представление для getCupPoints
-   */
-  private static convertCategoryEnumToString(
-    categoryEnum: TournamentCategoryEnum
-  ): "1" | "2" | "3" {
-    if (
-      categoryEnum === TournamentCategoryEnum.FEDERAL ||
-      categoryEnum === (TournamentCategoryEnum.FEDERAL as number)
-    ) {
-      return "1";
-    }
-    if (
-      categoryEnum === TournamentCategoryEnum.REGIONAL ||
-      categoryEnum === (TournamentCategoryEnum.REGIONAL as number)
-    ) {
-      return "2";
-    }
-    return "3";
-  }
-
-  /**
    * Получить эффективное количество команд для расчёта очков при загрузке турнира
    * Если в этот день уже есть парный турнир (DOUBLETTE_MALE/FEMALE или TET_A_TET_MALE/FEMALE), суммируем команды
    */
@@ -300,10 +279,7 @@ export class TournamentController {
   // Получить список всех турниров (публичный доступ)
   static async getAllTournaments(req: Request, res: Response) {
     try {
-      const tournaments = await TournamentModel.getAllTournaments();
-      const publicTournaments = tournaments.filter(
-        (t) => t.status !== TournamentStatus.DRAFT
-      );
+      const publicTournaments = await TournamentModel.getPublicTournaments();
       res.json({ success: true, data: publicTournaments });
     } catch (error) {
       console.error("Ошибка при получении списка турниров:", error);
@@ -660,6 +636,8 @@ export class TournamentController {
     const ge = (i: number) => players[i]?.gender;
 
     switch (type) {
+      case TournamentType.TEAM:
+        return n === 4 ? null : "Для командного турнира нужны 4 игрока.";
       case TournamentType.TRIPLETTE:
         if (n < 3 || n > 4) {
           return "В триплете укажите от 3 до 4 игроков.";

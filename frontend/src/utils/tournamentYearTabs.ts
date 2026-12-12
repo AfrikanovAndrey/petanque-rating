@@ -1,6 +1,6 @@
 import { Tournament, TournamentStatus } from "../types";
 
-export function getTournamentYear(tournament: Tournament): number {
+export function getTournamentYear(tournament: Pick<Tournament, "date">): number {
   return new Date(tournament.date).getFullYear();
 }
 
@@ -9,23 +9,24 @@ export type BuildYearTabsOptions = {
   includeNextYearWhenHasTournaments?: boolean;
 };
 
-/** Вкладки: следующий год (при открытой регистрации) → текущий → прошлые по убыванию */
+/** Вкладки: следующий год (при анонсе или открытой регистрации) → текущий → прошлые по убыванию */
 export function buildYearTabs(
-  tournaments: Tournament[],
+  tournaments: Pick<Tournament, "date" | "status">[],
   currentYear: number,
   options?: BuildYearTabsOptions
 ): number[] {
   const nextYear = currentYear + 1;
-  const hasNextYearOpenRegistration = tournaments.some(
+  const hasNextYearAnnouncementOrRegistration = tournaments.some(
     (t) =>
       getTournamentYear(t) === nextYear &&
-      t.status === TournamentStatus.REGISTRATION
+      (t.status === TournamentStatus.ANNOUNCEMENT ||
+        t.status === TournamentStatus.REGISTRATION)
   );
   const hasNextYearTournaments = tournaments.some(
     (t) => getTournamentYear(t) === nextYear
   );
   const showNextYear =
-    hasNextYearOpenRegistration ||
+    hasNextYearAnnouncementOrRegistration ||
     (options?.includeNextYearWhenHasTournaments === true &&
       hasNextYearTournaments);
 
@@ -46,11 +47,18 @@ export function buildYearTabs(
   return tabs;
 }
 
-export function filterTournamentsByYear(
-  tournaments: Tournament[],
+export function filterTournamentsByYear<T extends Pick<Tournament, "date">>(
+  tournaments: T[],
   year: number
-): Tournament[] {
+): T[] {
   return tournaments
     .filter((t) => getTournamentYear(t) === year)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+}
+
+export function isUpcomingTournament(
+  tournament: Pick<Tournament, "date" | "end_date">,
+  today: number
+): boolean {
+  return new Date(tournament.end_date || tournament.date).getTime() >= today;
 }

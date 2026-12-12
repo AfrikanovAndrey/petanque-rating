@@ -46,10 +46,13 @@ import {
 interface TournamentParamsForm {
   name: string;
   date: string;
+  end_date: string;
   type: TournamentType;
   category: string;
   status: TournamentStatus;
   regulations: string;
+  venue: string;
+  organizer_organization: string;
   fix_rating: boolean;
   rating_fixed_date: string;
   conducted_online: boolean;
@@ -205,12 +208,15 @@ const AdminTournamentRegistration: React.FC = () => {
     defaultValues: {
       name: "",
       date: "",
+      end_date: "",
       type: TournamentType.TRIPLETTE,
       category: "1",
       status: isDraftPage
         ? TournamentStatus.DRAFT
         : TournamentStatus.REGISTRATION,
       regulations: "",
+      venue: "",
+      organizer_organization: "",
       fix_rating: false,
       rating_fixed_date: "",
     },
@@ -251,6 +257,7 @@ const AdminTournamentRegistration: React.FC = () => {
     reset({
       name: t.name,
       date: formatDateForInput(t.date),
+      end_date: t.end_date ? formatDateForInput(String(t.end_date)) : "",
       type: t.type as TournamentType,
       category: tournamentCategoryToFormValue(t.category),
       status: (t.status ??
@@ -260,6 +267,8 @@ const AdminTournamentRegistration: React.FC = () => {
             ? TournamentStatus.FINAL_REGISTRATION
             : TournamentStatus.REGISTRATION)) as TournamentStatus,
       regulations: t.regulations ?? "",
+      venue: t.venue ?? "",
+      organizer_organization: t.organizer_organization ?? "",
       fix_rating: Boolean(t.rating_fixed_date),
       rating_fixed_date: t.rating_fixed_date
         ? formatDateForInput(String(t.rating_fixed_date))
@@ -275,8 +284,11 @@ const AdminTournamentRegistration: React.FC = () => {
         type: form.type,
         category: form.category,
         date: form.date,
+        end_date: form.end_date || null,
         status: form.status,
         regulations: form.regulations.trim() === "" ? null : form.regulations,
+        venue: form.venue.trim() === "" ? null : form.venue.trim(),
+        organizer_organization: form.organizer_organization.trim() || null,
         rating_fixed_date: form.fix_rating ? form.rating_fixed_date : null,
         conducted_online: form.conducted_online,
       });
@@ -285,6 +297,7 @@ const AdminTournamentRegistration: React.FC = () => {
       onSuccess: (res, form) => {
         if (res.data.success) {
           toast.success("Параметры турнира сохранены");
+          void queryClient.invalidateQueries("tournaments");
           void queryClient.invalidateQueries([
             "tournamentRegistration",
             tournamentId,
@@ -378,31 +391,8 @@ const AdminTournamentRegistration: React.FC = () => {
     }
   );
 
-  const openRegistrationMutation = useMutation(
-    async () =>
-      adminApi.updateTournament(tournamentId, {
-        status: TournamentStatus.REGISTRATION,
-      }),
-    {
-      onSuccess: (res) => {
-        if (res.data.success) {
-          toast.success("Открыта регистрация на турнир");
-          void queryClient.invalidateQueries([
-            "tournamentRegistration",
-            tournamentId,
-          ]);
-          void queryClient.invalidateQueries(["tournamentDraft", tournamentId]);
-          void queryClient.invalidateQueries("tournaments");
-          navigate(`/admin/tournaments/${tournamentId}/registration`);
-        } else {
-          toast.error(res.data.message || "Не удалось сменить статус");
-        }
-      },
-      onError: (e) => {
-        toast.error(handleApiError(e));
-      },
-    }
-  );
+  const changeStatus = (status: TournamentStatus) =>
+    handleSubmit((form) => updateMutation.mutate({ ...form, status }));
 
   const revertToRegistrationMutation = useMutation(
     async () =>
@@ -572,7 +562,9 @@ const AdminTournamentRegistration: React.FC = () => {
               </h1>
               <p className="mt-1 text-gray-600 break-words">
                 {isDraftPage
-                  ? "Черновик турнира"
+                  ? tournament.status === TournamentStatus.ANNOUNCEMENT
+                    ? "Анонс турнира"
+                    : "Черновик турнира"
                   : isFinalRegistrationPage
                     ? "Финальная регистрация"
                     : "Регистрация на турнир"}
@@ -584,13 +576,31 @@ const AdminTournamentRegistration: React.FC = () => {
               <button
                 type="button"
                 className="btn-primary shrink-0"
-                disabled={openRegistrationMutation.isLoading}
-                onClick={() => openRegistrationMutation.mutate()}
+                disabled={updateMutation.isLoading}
+                onClick={changeStatus(TournamentStatus.ANNOUNCEMENT)}
               >
-                {openRegistrationMutation.isLoading
-                  ? "Сохранение…"
-                  : "Открыть регистрацию"}
+                Открыть анонс
               </button>
+            )}
+            {isDraftPage && tournament.status === TournamentStatus.ANNOUNCEMENT && (
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={updateMutation.isLoading}
+                  onClick={changeStatus(TournamentStatus.DRAFT)}
+                >
+                  Вернуть в черновик
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={updateMutation.isLoading}
+                  onClick={changeStatus(TournamentStatus.REGISTRATION)}
+                >
+                  Открыть регистрацию
+                </button>
+              </>
             )}
             {!isDraftPage &&
               !isFinalRegistrationPage &&
@@ -696,10 +706,10 @@ const AdminTournamentRegistration: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Дата проведения
+                Дата начала
               </label>
               <input
                 type="date"
@@ -712,6 +722,29 @@ const AdminTournamentRegistration: React.FC = () => {
             </div>
 
             <div>
+              <label htmlFor="tournament-end-date" className="block text-sm font-medium text-gray-700 mb-1">
+                Дата окончания{" "}
+                <span className="font-normal text-gray-500">(необязательно)</span>
+              </label>
+              <input
+                id="tournament-end-date"
+                type="date"
+                className={`input-field ${errors.end_date ? "border-red-300" : ""}`}
+                {...register("end_date", {
+                  validate: (value, formValues) =>
+                    !value ||
+                    value >= formValues.date ||
+                    "Дата окончания не может быть раньше даты начала",
+                })}
+              />
+              {errors.end_date && (
+                <p className="mt-1 text-sm text-red-600">
+                  {errors.end_date.message}
+                </p>
+              )}
+            </div>
+
+            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Тип турнира
               </label>
@@ -720,6 +753,7 @@ const AdminTournamentRegistration: React.FC = () => {
                 {...register("type", { required: true })}
               >
                 <option value={TournamentType.TRIPLETTE}>Триплеты</option>
+                <option value={TournamentType.TEAM}>Командный</option>
                 <option value={TournamentType.DOUBLETTE_MALE}>
                   Дуплеты мужские
                 </option>
@@ -758,12 +792,46 @@ const AdminTournamentRegistration: React.FC = () => {
                 <option value="2">
                   2-я категория ({getTornamentCategoryText("REGIONAL")})
                 </option>
+                <option value="4">Чемпионат</option>
                 <option value="3">
                   {getTornamentCategoryText("NO_RATING")}
                 </option>
               </select>
             </div>
           </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Место проведения <span className="font-normal text-gray-500">(необязательно)</span>
+            </label>
+            <input
+              type="text"
+              className={`input-field ${errors.venue ? "border-red-300" : ""}`}
+              placeholder="Город, спортивный комплекс или адрес"
+              {...register("venue", {
+                maxLength: {
+                  value: 255,
+                  message: "Не более 255 символов",
+                },
+              })}
+            />
+            {errors.venue && (
+              <p className="mt-1 text-sm text-red-600">{errors.venue.message}</p>
+            )}
+          </div>
+
+          <label className="block">
+            <span className="block text-sm font-medium text-gray-700 mb-1">
+              Организатор (клуб или федерация)
+            </span>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="Название клуба или федерации"
+              maxLength={255}
+              {...register("organizer_organization")}
+            />
+          </label>
 
           {(isDraftPage ||
             tournament.status === TournamentStatus.REGISTRATION ||
@@ -875,7 +943,7 @@ const AdminTournamentRegistration: React.FC = () => {
             </p>
           </div>
           <div>
-            {isDraftPage && tournament.status === TournamentStatus.DRAFT && (
+            {isDraftPage && (
               <>
                 <p className="mb-2 text-sm font-medium text-gray-700">
                   Предпросмотр
@@ -894,25 +962,7 @@ const AdminTournamentRegistration: React.FC = () => {
               type="button"
               className="btn-secondary"
               disabled={updateMutation.isLoading || !isDirty}
-              onClick={() => {
-                if (!data?.tournament) return;
-                const t = data.tournament;
-                reset({
-                  name: t.name,
-                  date: formatDateForInput(t.date),
-                  type: t.type as TournamentType,
-                  category: tournamentCategoryToFormValue(t.category),
-                  status: (t.status ??
-                    (isDraftPage
-                      ? TournamentStatus.DRAFT
-                      : TournamentStatus.REGISTRATION)) as TournamentStatus,
-                  regulations: t.regulations ?? "",
-                  fix_rating: Boolean(t.rating_fixed_date),
-                  rating_fixed_date: t.rating_fixed_date
-                    ? formatDateForInput(String(t.rating_fixed_date))
-                    : "",
-                });
-              }}
+              onClick={() => reset()}
             >
               Сбросить
             </button>
@@ -1241,6 +1291,7 @@ const AdminTournamentRegistration: React.FC = () => {
                 id: data.tournament.id,
                 name: data.tournament.name,
                 date: data.tournament.date,
+                end_date: data.tournament.end_date,
                 type: data.tournament.type,
                 category: String(data.tournament.category),
               }

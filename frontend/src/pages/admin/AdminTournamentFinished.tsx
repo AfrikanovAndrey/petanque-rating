@@ -21,8 +21,8 @@ import {
   teamRatingFromPlayerPoints,
 } from "../../utils/swissSeed";
 import {
-  formatDate,
   formatDateTime,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentStatusText,
   getTournamentTypeIcons,
@@ -231,7 +231,13 @@ const AdminTournamentFinished: React.FC = () => {
               <div>
                 <dt className="text-gray-500">Дата проведения</dt>
                 <dd className="mt-0.5 font-medium text-gray-900">
-                  {formatDate(tournament.date)}
+                  {formatTournamentDate(tournament.date, tournament.end_date)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-500">Место проведения</dt>
+                <dd className="mt-0.5 font-medium text-gray-900">
+                  {tournament.venue || "—"}
                 </dd>
               </div>
               <div>

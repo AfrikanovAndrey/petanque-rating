@@ -9,6 +9,7 @@ import { TournamentType } from "../types";
 import {
   formatDate,
   formatDateTime,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentTypeIcons,
   getTournamentTypeText,
@@ -160,7 +161,13 @@ const TournamentRegistrationPublic: React.FC = () => {
             <dt className="text-xs font-medium uppercase text-gray-500">
               Дата проведения
             </dt>
-            <dd className="mt-1 text-gray-900">{formatDate(tournament.date)}</dd>
+            <dd className="mt-1 text-gray-900">{formatTournamentDate(tournament.date, tournament.end_date)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase text-gray-500">
+              Место проведения
+            </dt>
+            <dd className="mt-1 text-gray-900">{tournament.venue || "—"}</dd>
           </div>
           <div>
             <dt className="text-xs font-medium uppercase text-gray-500">

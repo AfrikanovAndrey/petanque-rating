@@ -4,6 +4,7 @@ import {
   PlayerRating,
   LoginCredentials,
   AuthResponse,
+  PublicTournamentListItem,
   Tournament,
   TournamentFinishedPageData,
   TournamentGroupDrawGroup,
@@ -41,9 +42,12 @@ const api = axios.create({
 export type CreateBlankTournamentBody = {
   name: string;
   date: string;
+  end_date?: string | null;
   type: TournamentType;
   category: string;
   regulations?: string;
+  venue?: string;
+  organizer_organization?: string;
 };
 
 export const createBlankTournament = (
@@ -153,7 +157,7 @@ export const registerTeamForTournamentPublic = (
 
 export const tournamentsApi = {
   // Получить список всех турниров
-  getAllTournaments: (): Promise<AxiosResponse<ApiResponse<Tournament[]>>> =>
+  getAllTournaments: (): Promise<AxiosResponse<ApiResponse<PublicTournamentListItem[]>>> =>
     api.get("/rating/tournaments"),
 
   // Получить турнир с результатами
@@ -558,11 +562,14 @@ export const adminApi = {
       type?: TournamentType;
       category?: string;
       date?: string;
+      end_date?: string | null;
       status?: TournamentStatus;
       manual?: boolean;
       conducted_online?: boolean;
       regulations?: string | null;
       rating_fixed_date?: string | null;
+      venue?: string | null;
+      organizer_organization?: string | null;
     }
   ): Promise<AxiosResponse<ApiResponse>> =>
     api.put(`/admin/tournaments/${tournamentId}`, data),

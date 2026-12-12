@@ -17,6 +17,7 @@ import {
   CupStageConfig,
   SwissSeedEntry,
   SwissWithdrawal,
+  PublicTournamentListItem,
   Tournament,
   TournamentCategoryEnum,
   TournamentGroupDrawGroup,
@@ -91,8 +92,19 @@ export class TournamentModel {
     return date;
   }
 
+  static async getPublicTournaments(): Promise<PublicTournamentListItem[]> {
+    const [rows] = await pool.execute<(PublicTournamentListItem & RowDataPacket)[]>(
+      `SELECT id, name, type, category, date, end_date, venue, organizer_organization, status
+       FROM tournaments
+       WHERE status <> ?
+       ORDER BY date DESC`,
+      [TournamentStatus.DRAFT],
+    );
+    return rows;
+  }
+
   /**
-   * Список турниров. Поле teams_count: для DRAFT / REGISTRATION / FINAL_REGISTRATION /
+   * Список турниров. Поле teams_count: для DRAFT / ANNOUNCEMENT / REGISTRATION / FINAL_REGISTRATION /
    * IN_PROGRESS — число подтверждённых заявок (tournament_registrations.is_confirmed = 1);
    * для FINISHED — по tournament_results.
    * Поле pending_registration_teams_count — неподтверждённые заявки (is_confirmed = 0).
@@ -104,7 +116,7 @@ export class TournamentModel {
         u.name AS organizer_name,
         u.username AS organizer_username,
         CASE
-          WHEN t.status IN ('DRAFT', 'REGISTRATION', 'FINAL_REGISTRATION', 'IN_PROGRESS') THEN COALESCE(reg.cnt, 0)
+          WHEN t.status IN ('DRAFT', 'ANNOUNCEMENT', 'REGISTRATION', 'FINAL_REGISTRATION', 'IN_PROGRESS') THEN COALESCE(reg.cnt, 0)
           ELSE COALESCE(res.cnt, 0)
         END AS teams_count,
         COALESCE(pend.cnt, 0) AS pending_registration_teams_count
@@ -150,14 +162,14 @@ export class TournamentModel {
 
   /**
    * Число команд турнира для расчёта очков.
-   * Для DRAFT / REGISTRATION / IN_PROGRESS — подтверждённые заявки;
+   * Для DRAFT / ANNOUNCEMENT / REGISTRATION / IN_PROGRESS — подтверждённые заявки;
    * для FINISHED — записи в tournament_results.
    */
   static async getTournamentTeamsCount(tournamentId: number): Promise<number> {
     const [rows] = await pool.execute<RowDataPacket[]>(
       `SELECT
         CASE
-          WHEN t.status IN ('DRAFT', 'REGISTRATION', 'IN_PROGRESS') THEN COALESCE(reg.cnt, 0)
+          WHEN t.status IN ('DRAFT', 'ANNOUNCEMENT', 'REGISTRATION', 'IN_PROGRESS') THEN COALESCE(reg.cnt, 0)
           ELSE COALESCE(res.cnt, 0)
         END AS teams_count
       FROM tournaments t
@@ -189,20 +201,26 @@ export class TournamentModel {
     tournamentStatus: TournamentStatus = TournamentStatus.FINISHED,
     organizerUserId: number | null = null,
     conductedOnline: boolean = true,
+    venue: string | null = null,
+    endDate: string | null = null,
+    organizerOrganization: string | null = null,
   ): Promise<number> {
     const executor = connection || pool;
     const [result] = await executor.execute<ResultSetHeader>(
-      "INSERT INTO tournaments (name, type, category, date, manual, conducted_online, status, regulations, organizer_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO tournaments (name, type, category, date, end_date, venue, manual, conducted_online, status, regulations, organizer_user_id, organizer_organization) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         name,
         type,
         TournamentCategoryEnum[category],
         date,
+        endDate,
+        venue,
         manual,
         conductedOnline ? 1 : 0,
         tournamentStatus,
         regulations,
         organizerUserId,
+        organizerOrganization,
       ],
     );
     return result.insertId;
@@ -231,6 +249,9 @@ export class TournamentModel {
     regulations?: string | null,
     ratingFixedDate?: string | null,
     conductedOnline?: boolean,
+    venue?: string | null,
+    endDate?: string | null,
+    organizerOrganization?: string | null,
   ): Promise<boolean> {
     const updates: string[] = [];
     const values: any[] = [];
@@ -254,6 +275,19 @@ export class TournamentModel {
     if (date !== undefined) {
       updates.push("date = ?");
       values.push(date);
+    }
+    if (endDate !== undefined) {
+      updates.push("end_date = ?");
+      values.push(endDate);
+    }
+    if (organizerOrganization !== undefined) {
+      updates.push("organizer_organization = ?");
+      values.push(organizerOrganization);
+    }
+
+    if (venue !== undefined) {
+      updates.push("venue = ?");
+      values.push(venue);
     }
     if (manual !== undefined) {
       updates.push("manual = ?");
