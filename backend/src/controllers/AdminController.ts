@@ -4,7 +4,7 @@ import { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import * as XLSX from "xlsx";
 import { pool } from "../config/database";
 import { AuthRequest } from "../middleware/auth";
-import { InvalidLicenseDate, LicenseDateConflict, LicensedPlayerModel } from "../models/LicensedPlayerModel";
+import { InvalidLicenseDate, LicensedPlayerModel } from "../models/LicensedPlayerModel";
 import { PlayerModel } from "../models/PlayerModel";
 import { TeamModel } from "../models/TeamModel";
 import { TournamentModel } from "../models/TournamentModel";
@@ -5912,7 +5912,7 @@ export class AdminController {
       const player = existingPlayers[0];
 
       const licenseId = await LicensedPlayerModel.createForPlayer(
-        player.id, license_date, licenseYear, req.body.confirmLicenseDate === true
+        player.id, license_date, licenseYear
       );
 
       res.json({
@@ -5923,10 +5923,6 @@ export class AdminController {
     } catch (error) {
       if (error instanceof InvalidLicenseDate) {
         res.status(400).json({ success: false, message: error.message });
-        return;
-      }
-      if (error instanceof LicenseDateConflict) {
-        res.status(409).json({ success: false, requiresConfirmation: true, message: error.message });
         return;
       }
       if ((error as { code?: string }).code === "ER_DUP_ENTRY") {

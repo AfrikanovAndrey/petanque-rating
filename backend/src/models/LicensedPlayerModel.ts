@@ -6,8 +6,6 @@ import { LicensedPlayer, LicensedPlayerUploadData, Player } from "../types";
 // В админке декабрьские покупки относятся к следующему году.
 const licenseListYear = "YEAR(DATE_ADD(lp.license_date, INTERVAL 1 MONTH))";
 
-export class LicenseDateConflict extends Error {}
-
 export class InvalidLicenseDate extends Error {}
 
 async function validatePurchaseDate(connection: PoolConnection, date: string): Promise<void> {
@@ -16,30 +14,30 @@ async function validatePurchaseDate(connection: PoolConnection, date: string): P
     throw new InvalidLicenseDate("Некорректная дата лицензии");
   }
   const [rows] = await connection.execute<RowDataPacket[]>(
-    "SELECT CAST(? AS DATE) > CURDATE() AS is_future", [date]
+    `SELECT CAST(? AS DATE) > CURDATE()
+            AND NOT (MONTH(CURDATE()) = 12 AND CAST(? AS DATE) = MAKEDATE(YEAR(CURDATE()) + 1, 1))
+            AS invalid_future_date`, [date, date]
   );
-  if (rows[0].is_future) {
-    throw new InvalidLicenseDate("Дата покупки лицензии не может быть позже сегодняшней");
+  if (rows[0].invalid_future_date) {
+    throw new InvalidLicenseDate("Будущая дата допустима только при оформлении в декабре и только на 1 января следующего года");
   }
 }
 
 async function checkLicenseDate(
   connection: PoolConnection,
   playerId: number,
-  date: string,
-  confirmed: boolean
+  date: string
 ): Promise<void> {
   await validatePurchaseDate(connection, date);
   await connection.execute("SELECT id FROM players WHERE id = ? FOR UPDATE", [playerId]);
   const [rows] = await connection.execute<RowDataPacket[]>(
     `SELECT DATE_FORMAT(license_date, '%d.%m.%Y') AS conflict_date,
-            DATE_FORMAT(?, '%d.%m.%Y') AS requested_date,
             DATEDIFF(?, license_date) AS days_since_purchase,
-            CAST(? AS DATE) < DATE_ADD(license_date, INTERVAL 1 YEAR) AS early_renewal
+            YEAR(?) = YEAR(license_date) AS same_purchase_year
      FROM licensed_players
      WHERE player_id = ?
      ORDER BY license_date DESC, id DESC LIMIT 1 FOR UPDATE`,
-    [date, date, date, playerId]
+    [date, date, playerId]
   );
   const latest = rows[0];
   if (!latest) return;
@@ -49,19 +47,19 @@ async function checkLicenseDate(
   if (latest.days_since_purchase === 0) {
     throw new InvalidLicenseDate(`У игрока уже есть лицензия от ${latest.conflict_date}`);
   }
-  if (latest.early_renewal && !confirmed) {
-    throw new LicenseDateConflict(
-      `С даты приобретения последней лицензии (${latest.conflict_date}) и указанной вами даты (${latest.requested_date}) прошло менее года. Сохранить лицензию?`
+  if (latest.same_purchase_year) {
+    throw new InvalidLicenseDate(
+      "Лицензия текущего уже существует. Нельзя приобрести ещё одну лицензию на указанный календарный год"
     );
   }
 }
 
 export class LicensedPlayerModel {
-  static async createForPlayer(playerId: number, date: string, year: number, confirmed = false): Promise<number> {
+  static async createForPlayer(playerId: number, date: string, year: number): Promise<number> {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      await checkLicenseDate(connection, playerId, date, confirmed);
+      await checkLicenseDate(connection, playerId, date);
       const [result] = await connection.execute<ResultSetHeader>(
         "INSERT INTO licensed_players (player_id, license_date, year) VALUES (?, ?, ?)",
         [playerId, date, year]
@@ -107,7 +105,7 @@ export class LicensedPlayerModel {
          FROM licensed_players candidate
          WHERE candidate.player_id = lp.player_id
            AND candidate.license_date <= CURDATE()
-           AND DATE_ADD(candidate.license_date, INTERVAL 1 YEAR) > CURDATE()
+           AND candidate.year = YEAR(CURDATE())
          ORDER BY candidate.license_date DESC, candidate.id DESC
          LIMIT 1
        )

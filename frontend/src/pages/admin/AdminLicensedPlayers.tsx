@@ -29,6 +29,8 @@ const AdminLicensedPlayers: React.FC = () => {
   const now = new Date();
   const currentYear = now.getFullYear();
   const today = [currentYear, String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const januaryFirst = now.getMonth() === 11 ? `${currentYear + 1}-01-01` : "";
+  const latestDate = januaryFirst || today;
   const [years, setYears] = useState<number[]>([currentYear]);
   const [selectedYear, setSelectedYear] = useState<number | "">(currentYear);
   const [loading, setLoading] = useState(true);
@@ -194,10 +196,13 @@ const AdminLicensedPlayers: React.FC = () => {
     }
   };
 
-  const [licenseWarning, setLicenseWarning] = useState("");
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
+    if (formData.license_date > today && formData.license_date !== januaryFirst) {
+      alert("Будущая дата допустима только при оформлении в декабре и только на 1 января следующего года");
+      return;
+    }
     // Валидация: игрок должен быть выбран из списка
     if (!editingPlayer && !selectedPlayerId) {
       alert("Пожалуйста, выберите игрока из списка");
@@ -215,15 +220,10 @@ const AdminLicensedPlayers: React.FC = () => {
       const response = await fetch(url, {
         method,
         headers: getAuthHeaders(),
-        body: JSON.stringify({ ...formData, confirmLicenseDate: Boolean(licenseWarning) }),
+        body: JSON.stringify(formData),
       });
 
       const data = await response.json();
-      if (response.status === 409 && data.requiresConfirmation) {
-        setLicenseWarning(data.message);
-        return;
-      }
-      setLicenseWarning("");
       if (data.success) {
         setShowModal(false);
         setEditingPlayer(null);
@@ -241,7 +241,7 @@ const AdminLicensedPlayers: React.FC = () => {
         loadStatistics();
         loadYears();
       } else {
-        alert(`Ошибка: ${data.message}`);
+        alert(data.message);
       }
     } catch (error) {
       console.error("Ошибка сохранения:", error);
@@ -536,17 +536,12 @@ const AdminLicensedPlayers: React.FC = () => {
       {/* Модальное окно для добавления/редактирования */}
       {showModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full px-4 z-50">
-          <div
-            className={`relative top-20 mx-auto w-full p-5 border shadow-lg rounded-md bg-white ${
-              licenseWarning ? "max-w-2xl" : "max-w-sm"
-            }`}
-          >
+          <div className="relative top-20 mx-auto w-full max-w-sm p-5 border shadow-lg rounded-md bg-white">
             <div className="mt-3">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
                 {editingPlayer ? "Редактировать лицензию" : "Добавить лицензию"}
               </h3>
-              {licenseWarning && <p role="alert" className="text-amber-800">{licenseWarning}</p>}
-              <fieldset hidden={Boolean(licenseWarning)} disabled={saving || Boolean(licenseWarning)} className="space-y-4">
+              <fieldset disabled={saving} className="space-y-4">
                 <div className="relative" ref={suggestionsRef}>
                   <label className="block text-sm font-medium text-gray-700">
                     ФИО игрока
@@ -619,7 +614,7 @@ const AdminLicensedPlayers: React.FC = () => {
                   <input
                     type="date"
                     min={editingPlayer ? `${editingPlayer.year}-01-01` : undefined}
-                    max={editingPlayer && editingPlayer.year < currentYear ? `${editingPlayer.year}-12-31` : today}
+                    max={editingPlayer && `${editingPlayer.year}-12-31` < latestDate ? `${editingPlayer.year}-12-31` : latestDate}
                     value={formData.license_date}
                     onChange={(e) =>
                       setFormData({ ...formData, license_date: e.target.value })
@@ -633,10 +628,6 @@ const AdminLicensedPlayers: React.FC = () => {
                 <button
                   disabled={saving}
                   onClick={() => {
-                    if (licenseWarning) {
-                      setLicenseWarning("");
-                      return;
-                    }
                     setShowModal(false);
                     setEditingPlayer(null);
                     setFormData({
