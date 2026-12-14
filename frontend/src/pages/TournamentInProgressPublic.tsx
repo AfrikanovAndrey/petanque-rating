@@ -14,8 +14,8 @@ import TournamentSwissStageResults from "../components/admin/TournamentSwissStag
 import { getPublicTournamentInProgress, ratingApi } from "../services/api";
 import { TournamentStatus } from "../types";
 import {
-  formatDate,
   formatDateTime,
+  formatTournamentDate,
   getTornamentCategoryText,
   getTournamentStatusText,
   getTournamentTypeIcons,
@@ -199,8 +199,14 @@ const TournamentInProgressPublic: React.FC = () => {
                   Дата проведения
                 </dt>
                 <dd className="mt-1 text-gray-900">
-                  {formatDate(tournament.date)}
+                  {formatTournamentDate(tournament.date, tournament.end_date)}
                 </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase text-gray-500">
+                  Место проведения
+                </dt>
+                <dd className="mt-1 text-gray-900">{tournament.venue || "—"}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium uppercase text-gray-500">

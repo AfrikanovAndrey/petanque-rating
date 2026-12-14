@@ -40,6 +40,7 @@ const PUBLIC_FILTER_STATUSES: TournamentStatus[] = [
 
 const ADMIN_FILTER_STATUSES: TournamentStatus[] = [
   TournamentStatus.DRAFT,
+  TournamentStatus.ANNOUNCEMENT,
   ...PUBLIC_FILTER_STATUSES,
 ];
 
@@ -47,6 +48,7 @@ const ALL_TOURNAMENT_TYPES = Object.values(TournamentType);
 const ALL_CATEGORIES: TournamentCategory[] = [
   "FEDERAL",
   "REGIONAL",
+  "CHAMPIONSHIP",
   "NO_RATING",
 ];
 
@@ -215,10 +217,10 @@ export function saveAdminTournamentFiltersToStorage(
   saveAdminTournamentFiltersToCookie(filters);
 }
 
-export function applyTournamentListFilters(
-  tournaments: Tournament[],
+export function applyTournamentListFilters<T extends Pick<Tournament, "status" | "type" | "category">>(
+  tournaments: T[],
   filters: TournamentListFilters
-): Tournament[] {
+): T[] {
   return tournaments.filter((tournament) => {
     if (
       filters.statuses.length > 0 &&

@@ -15,6 +15,9 @@ export function parseTournamentCategoryInput(
   if (value === "2" || value === "REGIONAL") {
     return TournamentCategoryEnum.REGIONAL;
   }
+  if (value === "4" || value === "CHAMPIONSHIP") {
+    return TournamentCategoryEnum.CHAMPIONSHIP;
+  }
   if (value === "3" || value === "NO_RATING" || value === "CLUB") {
     return TournamentCategoryEnum.NO_RATING;
   }
@@ -33,5 +36,8 @@ export function tournamentCategoryDbToEnum(
 export function isRatingTournamentCategory(
   category: TournamentCategoryEnum,
 ): boolean {
-  return category !== TournamentCategoryEnum.NO_RATING;
+  return (
+    category === TournamentCategoryEnum.FEDERAL ||
+    category === TournamentCategoryEnum.REGIONAL
+  );
 }

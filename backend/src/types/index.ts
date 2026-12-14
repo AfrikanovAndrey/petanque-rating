@@ -17,10 +17,12 @@ export enum TournamentType {
   TET_A_TET_MALE = "TET_A_TET_MALE",
   TET_A_TET_FEMALE = "TET_A_TET_FEMALE",
   TET_A_TET_ANY = "TET_A_TET_ANY",
+  TEAM = "TEAM",
 }
 
 export enum TournamentStatus {
   DRAFT = "DRAFT",
+  ANNOUNCEMENT = "ANNOUNCEMENT",
   FINISHED = "FINISHED",
   REGISTRATION = "REGISTRATION",
   /** После «Начать турнир»: подтверждение явки до выбора формата */
@@ -95,12 +97,28 @@ export type CupStageConfig = {
   >;
 };
 
+export type PublicTournamentListItem = Pick<
+  Tournament,
+  | "id"
+  | "name"
+  | "type"
+  | "category"
+  | "date"
+  | "end_date"
+  | "venue"
+  | "organizer_organization"
+  | "status"
+>;
+
 export interface Tournament {
   id: number;
   name: string;
   type: TournamentType;
   category: string;
   date: string;
+  end_date?: string | null;
+  venue?: string | null;
+  organizer_organization?: string | null;
   /** Если задана — рейтинг команд считается на эту дату, а не на сегодня */
   rating_fixed_date?: string | Date | null;
   manual: boolean; // true - при обработке результатов турнира с листа "Ручной ввод"
@@ -133,7 +151,7 @@ export interface Tournament {
   } | null;
   created_at: Date;
   updated_at: Date;
-  /** См. TournamentModel.getAllTournaments: DRAFT/REGISTRATION/FINAL_REGISTRATION/IN_PROGRESS — подтверждённые заявки, иначе результаты */
+  /** См. TournamentModel.getAllTournaments: DRAFT / ANNOUNCEMENT / REGISTRATION/FINAL_REGISTRATION/IN_PROGRESS — подтверждённые заявки, иначе результаты */
   teams_count?: number;
   /** Неподтверждённые заявки на регистрацию (getAllTournaments) */
   pending_registration_teams_count?: number;
@@ -300,7 +318,7 @@ export interface TournamentUploadData {
   tournament_date: string;
   tournament_type: TournamentType; // тип турнира
   total_teams?: number; // общее количество команд для расчета очков кубка
-  tournament_category?: "1" | "2" | "3"; // категория турнира (1 — РФП, 2 — региональный, 3 — без рейтинга)
+  tournament_category?: "1" | "2" | "3" | "4"; // категория турнира (1 — РФП, 2 — региональный, 3 — без рейтинга, 4 — чемпионат)
   results: Array<{
     player_name: string;
     cup_position: string;
@@ -342,12 +360,13 @@ export interface UpdateUserRequest {
   roles?: UserRole[];
 }
 
-export type TournamentCategory = "FEDERAL" | "REGIONAL" | "NO_RATING";
+export type TournamentCategory = "FEDERAL" | "REGIONAL" | "NO_RATING" | "CHAMPIONSHIP";
 
 export enum TournamentCategoryEnum {
   FEDERAL = 1,
   REGIONAL = 2,
   NO_RATING = 3,
+  CHAMPIONSHIP = 4,
 }
 
 export enum CupPosition {
@@ -438,7 +457,7 @@ export interface TournamentTeamUploadData {
   tournament_date: string;
   tournament_type: TournamentType; // тип турнира
   total_teams?: number;
-  tournament_category?: "1" | "2" | "3";
+  tournament_category?: "1" | "2" | "3" | "4";
   results: Array<{
     team_name: string;
     team_players: string[]; // массив имен игроков в команде (1-4)

@@ -222,6 +222,8 @@ export class AdminController {
     const ge = (i: number) => players[i]?.gender;
 
     switch (type) {
+      case TournamentType.TEAM:
+        return n === 4 ? null : "Для командного турнира нужны 4 игрока.";
       case TournamentType.TRIPLETTE:
         if (n < 3 || n > 4) {
           return "В триплете укажите от 3 до 4 игроков.";
@@ -328,7 +330,7 @@ export class AdminController {
       if (requestedCategory === null) {
         res.status(400).json({
           success: false,
-          message: "Укажите категорию турнира (1, 2 или 3)",
+          message: "Укажите категорию турнира (1, 2, 3 или 4)",
         });
         return;
       }
@@ -432,7 +434,7 @@ export class AdminController {
       if (requestedCategory === null) {
         res.status(400).json({
           success: false,
-          message: "Укажите категорию турнира (1, 2 или 3)",
+          message: "Укажите категорию турнира (1, 2, 3 или 4)",
         });
         return;
       }
@@ -1040,8 +1042,17 @@ export class AdminController {
   static async createTournament(req: Request, res: Response): Promise<void> {
     try {
       const authReq = req as AuthRequest;
-      const { name, date, type, category, regulations, conducted_online } =
-        req.body;
+      const {
+        name,
+        date,
+        end_date,
+        type,
+        category,
+        regulations,
+        conducted_online,
+        venue,
+        organizer_organization,
+      } = req.body;
 
       if (!name || typeof name !== "string" || !name.trim()) {
         res.status(400).json({
@@ -1055,6 +1066,26 @@ export class AdminController {
         res.status(400).json({
           success: false,
           message: "Дата проведения обязательна",
+        });
+        return;
+      }
+
+      const startDate = ymdFromSqlDate(date);
+      const endDate =
+        end_date === undefined || end_date === null || end_date === ""
+          ? null
+          : ymdFromSqlDate(end_date);
+      if (!startDate || (end_date && !endDate)) {
+        res.status(400).json({
+          success: false,
+          message: "Некорректная дата проведения (нужен YYYY-MM-DD)",
+        });
+        return;
+      }
+      if (endDate && endDate < startDate) {
+        res.status(400).json({
+          success: false,
+          message: "Дата окончания не может быть раньше даты начала",
         });
         return;
       }
@@ -1081,7 +1112,7 @@ export class AdminController {
       if (categoryEnum === null) {
         res.status(400).json({
           success: false,
-          message: "Укажите категорию турнира (1, 2 или 3)",
+          message: "Укажите категорию турнира (1, 2, 3 или 4)",
         });
         return;
       }
@@ -1090,6 +1121,30 @@ export class AdminController {
         regulations !== undefined && regulations !== null
           ? String(regulations).trim() || null
           : null;
+
+      if (
+        organizer_organization != null &&
+        (typeof organizer_organization !== "string" ||
+          organizer_organization.trim().length > 255)
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Название клуба или федерации должно быть строкой до 255 символов",
+        });
+        return;
+      }
+
+      const venueText =
+        venue !== undefined && venue !== null
+          ? String(venue).trim() || null
+          : null;
+      if (venueText && venueText.length > 255) {
+        res.status(400).json({
+          success: false,
+          message: "Место проведения не должно превышать 255 символов",
+        });
+        return;
+      }
 
       const conductedOnline =
         conducted_online === undefined || conducted_online === null
@@ -1103,13 +1158,16 @@ export class AdminController {
         name.trim(),
         type as TournamentType,
         categoryEnum,
-        date,
+        startDate,
         true,
         undefined,
         regulationsText,
         TournamentStatus.DRAFT,
         authReq.userId ?? null,
         conductedOnline,
+        venueText,
+        endDate,
+        organizer_organization?.trim() || null,
       );
 
       res.status(201).json({
@@ -1283,7 +1341,7 @@ export class AdminController {
   }
 
   /**
-   * Черновик турнира: параметры и описание без списка заявок (статус DRAFT).
+   * Параметры черновика или анонса без списка заявок.
    */
   static async getTournamentDraftPage(
     req: Request,
@@ -1309,11 +1367,14 @@ export class AdminController {
         return;
       }
 
-      if (tournament.status !== TournamentStatus.DRAFT) {
+      if (
+        tournament.status !== TournamentStatus.DRAFT &&
+        tournament.status !== TournamentStatus.ANNOUNCEMENT
+      ) {
         res.status(400).json({
           success: false,
           message:
-            "Страница черновика доступна только для турниров в статусе «Черновик»",
+            "Страница доступна только для черновиков и анонсов",
         });
         return;
       }
@@ -5023,11 +5084,14 @@ export class AdminController {
         type,
         category,
         date,
+        end_date,
         manual,
         status,
         regulations,
         rating_fixed_date,
         conducted_online,
+        venue,
+        organizer_organization,
       } = req.body;
 
       // Проверяем, что передан хотя бы один параметр для обновления
@@ -5036,11 +5100,14 @@ export class AdminController {
         !type &&
         !category &&
         !date &&
+        end_date === undefined &&
         manual === undefined &&
         status === undefined &&
         regulations === undefined &&
         rating_fixed_date === undefined &&
-        conducted_online === undefined
+        conducted_online === undefined &&
+        venue === undefined &&
+        organizer_organization === undefined
       ) {
         res.status(400).json({
           success: false,
@@ -5072,6 +5139,60 @@ export class AdminController {
         return;
       }
 
+      let dateValue: string | undefined = undefined;
+      if (date !== undefined) {
+        const parsed = ymdFromSqlDate(date);
+        if (!parsed) {
+          res.status(400).json({
+            success: false,
+            message: "Некорректная дата начала (нужен YYYY-MM-DD)",
+          });
+          return;
+        }
+        dateValue = parsed;
+      }
+
+      let endDateValue: string | null | undefined = undefined;
+      if (end_date !== undefined) {
+        if (end_date === null || end_date === "") {
+          endDateValue = null;
+        } else if (typeof end_date === "string") {
+          const parsed = ymdFromSqlDate(end_date);
+          if (!parsed) {
+            res.status(400).json({
+              success: false,
+              message: "Некорректная дата окончания (нужен YYYY-MM-DD)",
+            });
+            return;
+          }
+          endDateValue = parsed;
+        } else {
+          res.status(400).json({
+            success: false,
+            message: "Поле end_date должно быть строкой или null",
+          });
+          return;
+        }
+      }
+
+      const effectiveStartDate =
+        dateValue ?? ymdFromSqlDate(existingTournament.date);
+      const effectiveEndDate =
+        endDateValue !== undefined
+          ? endDateValue
+          : ymdFromSqlDate(existingTournament.end_date);
+      if (
+        effectiveStartDate &&
+        effectiveEndDate &&
+        effectiveEndDate < effectiveStartDate
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Дата окончания не может быть раньше даты начала",
+        });
+        return;
+      }
+
       let regulationsValue: string | null | undefined = undefined;
       if (regulations !== undefined) {
         if (regulations === null) {
@@ -5083,6 +5204,41 @@ export class AdminController {
           res.status(400).json({
             success: false,
             message: "Поле regulations должно быть строкой или null",
+          });
+          return;
+        }
+      }
+
+      if (
+        organizer_organization != null &&
+        (typeof organizer_organization !== "string" ||
+          organizer_organization.trim().length > 255)
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Название клуба или федерации должно быть строкой до 255 символов",
+        });
+        return;
+      }
+
+      let venueValue: string | null | undefined = undefined;
+      if (venue !== undefined) {
+        if (venue === null) {
+          venueValue = null;
+        } else if (typeof venue === "string") {
+          const trimmed = venue.trim();
+          if (trimmed.length > 255) {
+            res.status(400).json({
+              success: false,
+              message: "Место проведения не должно превышать 255 символов",
+            });
+            return;
+          }
+          venueValue = trimmed.length > 0 ? trimmed : null;
+        } else {
+          res.status(400).json({
+            success: false,
+            message: "Поле venue должно быть строкой или null",
           });
           return;
         }
@@ -5104,6 +5260,7 @@ export class AdminController {
           conducted_online === "1";
         const editableStatuses = [
           TournamentStatus.DRAFT,
+          TournamentStatus.ANNOUNCEMENT,
           TournamentStatus.REGISTRATION,
           TournamentStatus.FINAL_REGISTRATION,
         ] as string[];
@@ -5157,12 +5314,17 @@ export class AdminController {
         name,
         type,
         category,
-        date,
+        dateValue,
         manual,
         status as TournamentStatus | undefined,
         regulationsValue,
         ratingFixedDateValue,
         conductedOnlineValue,
+        venueValue,
+        endDateValue,
+        organizer_organization === undefined
+          ? undefined
+          : organizer_organization?.trim() || null,
       );
 
       if (success) {

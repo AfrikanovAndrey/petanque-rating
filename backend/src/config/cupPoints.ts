@@ -1,3 +1,4 @@
+import { isRatingTournamentCategory } from "../utils/tournamentCategory";
 import {
   Cup,
   CupPosition,
@@ -182,7 +183,7 @@ export const CUP_POINTS: Map<CupPointsKey, Map<CupPosition, number>> = new Map([
  * 4) Участники кубков A и B получают очки в соответствии с таблицами
  *    (иногда очков за место в кубке может не быть)
  *
- * @param category - категория турнира (FEDERAL=1 или REGIONAL=2)
+ * @param category - категория турнира
  * @param cup - тип кубка (A, B, C) или undefined если не вышел в плей-офф
  * @param position - позиция в кубке
  * @param totalTeams - общее количество команд в турнире
@@ -199,7 +200,7 @@ export function getPoints(
   qualifyingWins: number = 0,
   teamPlayerCount?: number,
 ): number {
-  if (category === TournamentCategoryEnum.NO_RATING) {
+  if (!isRatingTournamentCategory(category)) {
     return 0;
   }
 
@@ -350,6 +351,9 @@ function getPlayersCount(
     tournamentType === TournamentType.DOUBLETTE_ANY
   ) {
     return totalTeams * 2;
+  }
+  if (tournamentType === TournamentType.TEAM) {
+    return totalTeams * 4;
   }
   if (tournamentType === TournamentType.TRIPLETTE) {
     return totalTeams * 3;

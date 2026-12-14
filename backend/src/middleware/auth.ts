@@ -100,7 +100,6 @@ export const requireTournamentStaff = requireRole([
 
 /**
  * Управление данными турнира: ADMIN или MANAGER-организатор этого турнира.
- * Турниры без organizer_user_id (legacy) доступны любому MANAGER.
  * Ожидает :tournamentId в params; ставить после requireTournamentStaff.
  */
 export const requireTournamentOrganizerOrAdmin = async (
@@ -147,10 +146,7 @@ export const requireTournamentOrganizerOrAdmin = async (
       return;
     }
 
-    if (
-      tournament.organizer_user_id != null &&
-      tournament.organizer_user_id !== req.userId
-    ) {
+    if (tournament.organizer_user_id !== req.userId) {
       res.status(403).json({
         success: false,
         message:

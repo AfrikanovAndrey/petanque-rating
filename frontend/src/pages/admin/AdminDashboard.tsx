@@ -13,7 +13,12 @@ import {
 } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
 import { ratingApi, adminApi } from "../../services/api";
-import { formatNumber, handleApiError, hasAnyUserRole } from "../../utils";
+import {
+  formatNumber,
+  formatTournamentDate,
+  handleApiError,
+  hasAnyUserRole,
+} from "../../utils";
 import { User, UserRole } from "../../types";
 
 const AdminDashboard: React.FC = () => {
@@ -272,7 +277,7 @@ const AdminDashboard: React.FC = () => {
                       {tournament.name}
                     </p>
                     <p className="text-sm text-gray-500">
-                      {new Date(tournament.date).toLocaleDateString("ru-RU")}
+                      {formatTournamentDate(tournament.date, tournament.end_date)}
                     </p>
                   </div>
                   <Link

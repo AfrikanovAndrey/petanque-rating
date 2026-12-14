@@ -27,10 +27,12 @@ export enum TournamentType {
   TET_A_TET_MALE = "TET_A_TET_MALE",
   TET_A_TET_FEMALE = "TET_A_TET_FEMALE",
   TET_A_TET_ANY = "TET_A_TET_ANY",
+  TEAM = "TEAM",
 }
 
 export enum TournamentStatus {
   DRAFT = "DRAFT",
+  ANNOUNCEMENT = "ANNOUNCEMENT",
   FINISHED = "FINISHED",
   REGISTRATION = "REGISTRATION",
   /** После старта турнира: подтверждение явки до выбора формата */
@@ -99,6 +101,19 @@ export interface TournamentCupStageView {
   matches: TournamentCupMatchView[];
 }
 
+export type PublicTournamentListItem = Pick<
+  Tournament,
+  | "id"
+  | "name"
+  | "type"
+  | "category"
+  | "date"
+  | "end_date"
+  | "venue"
+  | "organizer_organization"
+  | "status"
+>;
+
 // Турнир
 export interface Tournament {
   id: number;
@@ -106,6 +121,9 @@ export interface Tournament {
   type: TournamentType;
   category: TournamentCategory;
   date: string;
+  end_date?: string | null;
+  venue?: string | null;
+  organizer_organization?: string | null;
   /** Если задана — рейтинг команд считается на эту дату, а не на сегодня */
   rating_fixed_date?: string | null;
   manual: boolean; // true - при обработке результатов турнира с листа "Ручной ввод"
@@ -133,7 +151,7 @@ export interface Tournament {
   } | null;
   created_at: string;
   updated_at: string;
-  /** Для FINISHED — команды с результатами; для DRAFT / REGISTRATION / FINAL_REGISTRATION / IN_PROGRESS — только подтверждённые заявки */
+  /** Для FINISHED — команды с результатами; для DRAFT / ANNOUNCEMENT / REGISTRATION / FINAL_REGISTRATION / IN_PROGRESS — только подтверждённые заявки */
   teams_count?: number;
   /** Неподтверждённые заявки (список турниров в админке) */
   pending_registration_teams_count?: number;
@@ -282,7 +300,7 @@ export interface PlayerSearchResult {
   gender: "male" | "female" | null;
 }
 
-export type TournamentCategory = "FEDERAL" | "REGIONAL" | "NO_RATING";
+export type TournamentCategory = "FEDERAL" | "REGIONAL" | "NO_RATING" | "CHAMPIONSHIP";
 
 // Enum для причин получения очков
 export enum CupPosition {

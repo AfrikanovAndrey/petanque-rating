@@ -34,9 +34,16 @@ export function getTournamentTypeIcons(
   options?: TournamentTypeIconOptions
 ) {
   switch (type) {
+    case TournamentType.TEAM:
     case TournamentType.TRIPLETTE:
       return (
-        <span className={wrapClass(options)} title="Триплеты">
+        <span
+          className={wrapClass(options)}
+          title={type === TournamentType.TEAM ? "Командный" : "Триплеты"}
+        >
+          {type === TournamentType.TEAM && (
+            <UserIcon className={iconClass(options, "neutral")} />
+          )}
           <UserIcon className={iconClass(options, "neutral")} />
           <UserIcon className={iconClass(options, "neutral")} />
           <UserIcon className={iconClass(options, "neutral")} />

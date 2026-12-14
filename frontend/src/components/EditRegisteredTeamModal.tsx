@@ -61,6 +61,13 @@ function getSlotConfig(type: TournamentType): SlotCfg {
         max: 2,
         genders: [undefined, undefined],
       };
+    case TournamentType.TEAM:
+      return {
+        slots: 4,
+        min: 4,
+        max: 4,
+        genders: [undefined, undefined, undefined, undefined],
+      };
     case TournamentType.TRIPLETTE:
       return {
         slots: 4,

@@ -1,11 +1,11 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 import {
   TournamentCategory,
   TournamentStatus,
   TournamentType,
   UserRole,
 } from "../types";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
 
 // Реэкспорт функции для получения иконок типа турнира
 export { getTournamentTypeIcons } from "./tournamentIcons";
@@ -57,6 +57,113 @@ export function formatDate(dateString: string): string {
   }
 }
 
+export function parseDate(dateString: string): Date {
+  let date: Date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    date = new Date(year, month - 1, day);
+  } else {
+    date = new Date(dateString);
+  }
+  return date;
+}
+
+export function formatDateWithoutYear(dateString: string): string {
+  try {
+    let date: Date;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+      const [year, month, day] = dateString.split("-").map(Number);
+      date = new Date(year, month - 1, day);
+    } else {
+      date = new Date(dateString);
+    }
+    return date.toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+    });
+  } catch {
+    return dateString;
+  }
+}
+
+export function formatTournamentDate(
+  dateString: string,
+  endDateString?: string | null,
+  withoutYear: boolean = false
+): string {
+  try {
+    const startDate = parseDate(dateString);
+
+    if (!endDateString) {
+      return formatTournamentDatePart(startDate, withoutYear);
+    }
+
+    const endDate = parseDate(endDateString);
+
+    if (startDate.getTime() === endDate.getTime()) {
+      return formatTournamentDatePart(startDate, withoutYear);
+    }
+
+    return formatTournamentDateRange(startDate, endDate, withoutYear);
+  } catch {
+    return endDateString
+      ? `${dateString} — ${endDateString}`
+      : dateString;
+  }
+}
+
+function formatTournamentDatePart(
+  date: Date,
+  withoutYear: boolean
+): string {
+  if (withoutYear) {
+    return date.toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+    });
+  }
+
+  return date.toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatTournamentDateRange(
+  startDate: Date,
+  endDate: Date,
+  withoutYear: boolean
+): string {
+  const sameMonthAndYear =
+    startDate.getFullYear() === endDate.getFullYear() &&
+    startDate.getMonth() === endDate.getMonth();
+
+  if (sameMonthAndYear) {
+    const month = getMonthInGenitive(endDate);
+
+    if (withoutYear) {
+      return `${startDate.getDate()}–${endDate.getDate()} ${month}`;
+    }
+
+    const year = endDate.getFullYear();
+
+    return `${startDate.getDate()}–${endDate.getDate()} ${month} ${year}`;
+  }
+
+  return `${formatTournamentDatePart(startDate, withoutYear)} — ${formatTournamentDatePart(endDate, withoutYear)}`;
+}
+
+function getMonthInGenitive(date: Date): string {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "long",
+  }).formatToParts(date);
+
+  return parts.find((part) => part.type === "month")?.value ?? "";
+}
+
+
 /** Сегодня в формате YYYY-MM-DD (локальная дата) */
 export function todayDateStr(): string {
   const date = new Date();
@@ -89,11 +196,14 @@ export function tournamentRatingAsOfDate(
   return formatDateForInput(String(ratingFixedDate));
 }
 
+
 export function getTornamentCategoryText(category: TournamentCategory) {
   if (category === "FEDERAL") {
     return "РФП";
   } else if (category === "REGIONAL") {
     return "Региональный";
+  } else if (category === "CHAMPIONSHIP") {
+    return "Чемпионат";
   } else if (category === "NO_RATING" || category === "CLUB") {
     return "Без рейтинга";
   }
@@ -108,19 +218,21 @@ export function tournamentCategoryToFormValue(
   if (category === "REGIONAL") {
     return "2";
   }
-  if (category === "NO_RATING" || category === "CLUB") {
-    return "3";
+  if (category === "CHAMPIONSHIP") {
+    return "4";
   }
   return "3";
 }
 
 export function getTournamentStatusText(
-  status: TournamentStatus | string | undefined
+  status: TournamentStatus | string | undefined,
 ): string {
   const key = status ?? TournamentStatus.FINISHED;
   switch (key) {
     case TournamentStatus.DRAFT:
       return "Черновик";
+    case TournamentStatus.ANNOUNCEMENT:
+      return "Анонс";
     case TournamentStatus.REGISTRATION:
       return "Регистрация";
     case TournamentStatus.FINAL_REGISTRATION:
@@ -135,6 +247,8 @@ export function getTournamentStatusText(
 
 export function getTournamentTypeText(type: TournamentType) {
   switch (type) {
+    case "TEAM":
+      return "Командный";
     case "TRIPLETTE":
       return "Триплеты";
     case "DOUBLETTE_MALE":
@@ -181,21 +295,28 @@ export function isAuthenticated(): boolean {
 }
 
 /** Возвращает нормализованный список ролей пользователя. */
-export function getUserRoles(input: {
-  role?: UserRole;
-  roles?: UserRole[];
-} | UserRole | null | undefined): UserRole[] {
+export function getUserRoles(
+  input:
+    | {
+        role?: UserRole;
+        roles?: UserRole[];
+      }
+    | UserRole
+    | null
+    | undefined,
+): UserRole[] {
   if (!input) return [];
   if (typeof input === "string") return [input];
   const fromArray = input.roles && input.roles.length > 0 ? input.roles : [];
-  const merged = fromArray.length > 0 ? fromArray : input.role ? [input.role] : [];
+  const merged =
+    fromArray.length > 0 ? fromArray : input.role ? [input.role] : [];
   return [...new Set(merged)];
 }
 
 /** Проверка наличия хотя бы одной роли у пользователя. */
 export function hasAnyUserRole(
   user: { role?: UserRole; roles?: UserRole[] } | null | undefined,
-  allowedRoles: UserRole[]
+  allowedRoles: UserRole[],
 ): boolean {
   const roles = getUserRoles(user);
   return allowedRoles.some((role) => roles.includes(role));
@@ -203,11 +324,11 @@ export function hasAnyUserRole(
 
 /**
  * Может ли пользователь управлять данными турнира (заявки, сетки, счета…).
- * ADMIN — всегда; MANAGER — только свой турнир (или без организатора — legacy).
+ * ADMIN — всегда; MANAGER — только свой турнир.
  */
 export function canManageTournamentData(
   user: { id?: number; role?: UserRole; roles?: UserRole[] } | null | undefined,
-  tournament: { organizer_user_id?: number | null } | null | undefined
+  tournament: { organizer_user_id?: number | null } | null | undefined,
 ): boolean {
   if (!user || !tournament) {
     return false;
@@ -218,9 +339,6 @@ export function canManageTournamentData(
   if (!hasAnyUserRole(user, [UserRole.MANAGER])) {
     return false;
   }
-  if (tournament.organizer_user_id == null) {
-    return true;
-  }
   return user.id != null && tournament.organizer_user_id === user.id;
 }
 
@@ -229,10 +347,13 @@ export function canManageTournamentData(
  */
 export function canDeleteTournament(
   user: { id?: number; role?: UserRole; roles?: UserRole[] } | null | undefined,
-  tournament: {
-    status?: TournamentStatus;
-    results_validated_at?: string | null;
-  } | null | undefined
+  tournament:
+    | {
+        status?: TournamentStatus;
+        results_validated_at?: string | null;
+      }
+    | null
+    | undefined,
 ): boolean {
   if (!user || !tournament) {
     return false;

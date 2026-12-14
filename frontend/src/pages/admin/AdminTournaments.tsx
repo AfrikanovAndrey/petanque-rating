@@ -1,3 +1,4 @@
+import TournamentListRows from "../../components/TournamentListRows";
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
@@ -22,8 +23,8 @@ import {
   buildYearTabs,
   cn,
   filterTournamentsByYear,
-  formatDate,
   formatDateForInput,
+  formatDate,
   formatDateTime,
   getTornamentCategoryText,
   tournamentCategoryToFormValue,
@@ -52,17 +53,23 @@ import {
 interface TournamentEditForm {
   name: string;
   date: string;
+  end_date: string;
   type: TournamentType;
   category: string;
   status: TournamentStatus;
+  venue: string;
+  organizer_organization: string;
 }
 
 interface TournamentCreateBlankForm {
   name: string;
   date: string;
+  end_date: string;
   type: string;
   category: string;
   regulations: string;
+  venue: string;
+  organizer_organization: string;
 }
 
 const AdminTournaments: React.FC = () => {
@@ -76,7 +83,14 @@ const AdminTournaments: React.FC = () => {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [replaceResultsModalOpen, setReplaceResultsModalOpen] = useState(false);
   const [replaceResultsTournament, setReplaceResultsTournament] = useState<
-    { id: number; name: string; date: string; type: TournamentType; category: string } | null
+    {
+      id: number;
+      name: string;
+      date: string;
+      end_date?: string | null;
+      type: TournamentType;
+      category: string;
+    } | null
   >(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingTournament, setEditingTournament] = useState<Tournament | null>(
@@ -109,9 +123,12 @@ const AdminTournaments: React.FC = () => {
     defaultValues: {
       name: "",
       date: "",
+      end_date: "",
       type: "",
       category: "1",
       regulations: "",
+      venue: "",
+      organizer_organization: "",
     },
   });
 
@@ -155,11 +172,7 @@ const AdminTournaments: React.FC = () => {
     error,
   } = useQuery("tournaments", async () => {
     const response = await adminApi.getTournaments();
-    const data = response.data.data || [];
-    // Сортируем по дате проведения, самые свежие вверху
-    return (data as Tournament[]).sort((a, b) => {
-      return new Date(b.date).getTime() - new Date(a.date).getTime();
-    });
+    return response.data.data || [];
   });
 
   const yearTabs = useMemo(
@@ -223,9 +236,12 @@ const AdminTournaments: React.FC = () => {
       return await createBlankTournament({
         name: data.name,
         date: data.date,
+        end_date: data.end_date || null,
         type: data.type as TournamentType,
         category: data.category,
         regulations: data.regulations,
+        venue: data.venue,
+        organizer_organization: data.organizer_organization,
       });
     },
     {
@@ -255,7 +271,10 @@ const AdminTournaments: React.FC = () => {
         type: data.updateData.type,
         category: data.updateData.category,
         date: data.updateData.date,
+        end_date: data.updateData.end_date || null,
         status: data.updateData.status,
+        venue: data.updateData.venue,
+        organizer_organization: data.updateData.organizer_organization,
       });
     },
     {
@@ -353,7 +372,12 @@ const AdminTournaments: React.FC = () => {
       type: tournament.type,
       category: tournamentCategoryToFormValue(tournament.category),
       date: formatDateForInput(String(tournament.date ?? "")),
+      end_date: tournament.end_date
+        ? formatDateForInput(String(tournament.end_date))
+        : "",
       status: tournament.status ?? TournamentStatus.FINISHED,
+      venue: tournament.venue ?? "",
+      organizer_organization: tournament.organizer_organization ?? "",
     });
   };
 
@@ -370,9 +394,12 @@ const AdminTournaments: React.FC = () => {
     resetCreate({
       name: "",
       date: "",
+      end_date: "",
       type: "",
       category: "1",
       regulations: "",
+      venue: "",
+      organizer_organization: "",
     });
   };
 
@@ -388,6 +415,7 @@ const AdminTournaments: React.FC = () => {
     id: number;
     name: string;
     date: string;
+    end_date?: string | null;
     type: TournamentType;
     category: string;
   }) => {
@@ -516,47 +544,61 @@ const AdminTournaments: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Название
+                  <th scope="col" className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Дата турнира
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Дата проведения
+                  <th scope="col" className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Формат
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Категория
+                  <th scope="col" className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                    Название турнира
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Статус
+                  <th scope="col" className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                    Место проведения
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Количество команд
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Режим загрузки
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Учёт в рейтинге
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Организатор
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Статус
+                  </th>
+                  <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Количество команд
+                  </th>
+                  <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Режим загрузки
+                  </th>
+                  <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Учёт в рейтинге
+                  </th>
+                  <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
                     Действия
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
                     Дата обновления
+                  </th>
+                  <th scope="col" className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase">
+                    Категория
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {displayedTournaments.map((tournament: Tournament) => {
+                <TournamentListRows
+                  key={selectedYear}
+                  initiallyExpanded={selectedYear !== null && selectedYear < currentYear}
+                  tournaments={displayedTournaments}
+                  colSpan={12}
+                >
+                {(tournament: Tournament) => {
                   const isRegistration =
                     tournament.status === TournamentStatus.REGISTRATION;
                   const isFinalRegistration =
                     tournament.status === TournamentStatus.FINAL_REGISTRATION;
                   const isInProgress =
                     tournament.status === TournamentStatus.IN_PROGRESS;
-                  const isDraft = tournament.status === TournamentStatus.DRAFT;
+                  const isBeforeRegistration =
+                    tournament.status === TournamentStatus.DRAFT ||
+                    tournament.status === TournamentStatus.ANNOUNCEMENT;
                   const isFinished =
                     tournament.status === TournamentStatus.FINISHED;
                   const canManageThis = canManageTournamentData(
@@ -570,21 +612,18 @@ const AdminTournaments: React.FC = () => {
                     ((isRegistration ||
                       isFinalRegistration ||
                       isInProgress ||
-                      isDraft) &&
+                      isBeforeRegistration) &&
                       canManageThis);
                   return (
                   <tr
                     key={tournament.id}
-                    className={`table-row ${
-                      opensSnapshotView
-                        ? "cursor-pointer hover:bg-gray-50"
-                        : ""
-                    }`}
+                    data-tournament-category={tournament.category}
+                    className={`border-b border-gray-200 ${opensSnapshotView ? "cursor-pointer" : ""}`}
                     onClick={
                       opensSnapshotView
                         ? () =>
                             navigate(
-                              isDraft
+                              isBeforeRegistration
                                 ? `/admin/tournaments/${tournament.id}/draft`
                                 : isRegistration
                                   ? `/admin/tournaments/${tournament.id}/registration`
@@ -597,45 +636,36 @@ const AdminTournaments: React.FC = () => {
                         : undefined
                     }
                   >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">                    
-                        <div className="flex items-center">
-                          <span className="text-sm font-medium text-gray-900">
-                            {tournament.name}
-                          </span>
-                          {getTournamentTypeIcons(tournament.type)}
-                        </div>
+                    <td className="w-px px-1 py-2 text-center text-sm text-gray-900">
+                      {formatDate(tournament.date)}
+                      {tournament.end_date && tournament.end_date !== tournament.date && (
+                        <> – {formatDate(tournament.end_date)}</>
+                      )}
+                    </td>
+                    <td className="w-px whitespace-nowrap px-1 py-2 text-center">
+                      {getTournamentTypeIcons(tournament.type)}
+                    </td>
+                    <td className="min-w-[9rem] px-1 py-2 text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">
+                      {tournament.name}
+                    </td>
+                    <td className="px-1 py-2 text-sm text-gray-700 [overflow-wrap:anywhere]">
+                      {tournament.venue || "—"}
+                    </td>
+                    <td className="px-1 py-2 [overflow-wrap:anywhere] text-center text-sm text-gray-700">
+                      <div className="text-gray-900">
+                        {tournament.organizer_organization || "—"}
+                      </div>
+                      <div className="mt-1 border-t border-gray-900/20 pt-1 text-center text-xs">
+                        {tournament.organizer?.name ||
+                          tournament.organizer?.username ||
+                          (tournament.organizer_user_id != null
+                            ? `#${tournament.organizer_user_id}`
+                            : "—")}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <div className="flex items-center">                      
-                        {formatDate(tournament.date)}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <div className="flex items-center">
-                        {getTornamentCategoryText(tournament.category)}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            tournament.status === TournamentStatus.DRAFT
-                              ? "bg-slate-200 text-slate-800"
-                              : tournament.status === TournamentStatus.REGISTRATION
-                                ? "bg-amber-100 text-amber-900"
-                                : tournament.status ===
-                                    TournamentStatus.FINAL_REGISTRATION
-                                  ? "bg-emerald-100 text-emerald-900"
-                                  : tournament.status ===
-                                      TournamentStatus.IN_PROGRESS
-                                    ? "bg-sky-100 text-sky-900"
-                                    : "bg-gray-100 text-gray-800"
-                          }`}
-                        >
-                          {getTournamentStatusText(tournament.status)}
-                        </span>
+                    <td className="px-1 py-2 whitespace-nowrap text-sm text-gray-900">
+                      <div className="flex items-center justify-center gap-1 whitespace-normal text-center">
+                        {getTournamentStatusText(tournament.status)}
                         {(isRegistration || isFinalRegistration) &&
                           (tournament.pending_registration_teams_count ?? 0) >
                             0 && (
@@ -654,16 +684,16 @@ const AdminTournaments: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-1 py-2 whitespace-nowrap text-sm text-gray-900">
                       <div className="flex items-center justify-center">
                         {tournament.teams_count ?? 0}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-1 py-2 whitespace-nowrap text-sm text-gray-900">
                       <div className="flex items-center justify-center">
                         {tournament.status === TournamentStatus.FINISHED ? (
                           <span
-                            className={`px-2 py-1 text-xs font-medium rounded-full ${
+                            className={`px-1 py-0.5 text-xs font-medium rounded-full ${
                               tournament.manual
                                 ? "bg-blue-100 text-blue-800"
                                 : "bg-green-100 text-green-800"
@@ -676,15 +706,15 @@ const AdminTournaments: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-1 py-2 whitespace-nowrap text-sm text-gray-900">
                       <div className="flex items-center justify-center">
                         {tournament.status === TournamentStatus.FINISHED ? (
                           tournament.results_validated_at ? (
-                            <span className="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
+                            <span className="px-1 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-800">
                               Признан
                             </span>
                           ) : (tournament.teams_count ?? 0) > 0 ? (
-                            <span className="px-2 py-1 text-xs font-medium rounded-full bg-orange-100 text-orange-900">
+                            <span className="px-1 py-0.5 text-xs font-medium rounded-full bg-orange-100 text-orange-900">
                               Ожидает
                             </span>
                           ) : (
@@ -695,18 +725,11 @@ const AdminTournaments: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                      {tournament.organizer?.name ||
-                        tournament.organizer?.username ||
-                        (tournament.organizer_user_id != null
-                          ? `#${tournament.organizer_user_id}`
-                          : "—")}
-                    </td>
                     <td
-                      className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"
+                      className="px-1 py-2 whitespace-nowrap text-right text-sm font-medium"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="flex justify-end space-x-2">
+                      <div className="flex min-w-[4.5rem] flex-wrap justify-center">
                         {isFinished && (
                           <button
                             type="button"
@@ -796,6 +819,7 @@ const AdminTournaments: React.FC = () => {
                                     id: tournament.id,
                                     name: tournament.name,
                                     date: tournament.date,
+                                    end_date: tournament.end_date,
                                     type: tournament.type,
                                     category: tournament.category,
                                   })
@@ -845,12 +869,16 @@ const AdminTournaments: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-1 py-2 text-sm text-gray-500">
                       {formatDateTime(tournament.updated_at)}
+                    </td>
+                    <td className="px-1 py-2 whitespace-nowrap text-center text-sm text-gray-700">
+                      {getTornamentCategoryText(tournament.category) ?? "—"}
                     </td>
                   </tr>
                   );
-                })}
+                }}
+                </TournamentListRows>
               </tbody>
             </table>
           </div>
@@ -925,7 +953,7 @@ const AdminTournaments: React.FC = () => {
       {/* Создание турнира без загрузки результатов */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 bg-gray-600 bg-opacity-50 flex items-center justify-center p-4">
-          <div className="card max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+          <div className="card max-w-xl w-full max-h-[90vh] overflow-y-auto p-6">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
                 Создать новый турнир
@@ -964,25 +992,87 @@ const AdminTournaments: React.FC = () => {
                 )}
               </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Дата начала
+                  </label>
+                  <input
+                    type="date"
+                    className={`input-field ${
+                      errorsCreate.date ? "border-red-300" : ""
+                    }`}
+                    {...registerCreate("date", {
+                      required: "Дата обязательна",
+                    })}
+                  />
+                  {errorsCreate.date && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errorsCreate.date.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Дата окончания{" "}
+                    <span className="font-normal text-gray-500">
+                      (необязательно)
+                    </span>
+                  </label>
+                  <input
+                    type="date"
+                    className={`input-field ${
+                      errorsCreate.end_date ? "border-red-300" : ""
+                    }`}
+                    {...registerCreate("end_date", {
+                      validate: (value, formValues) =>
+                        !value ||
+                        value >= formValues.date ||
+                        "Дата окончания не может быть раньше даты начала",
+                    })}
+                  />
+                  {errorsCreate.end_date && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errorsCreate.end_date.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Дата проведения
+                  Место проведения <span className="font-normal text-gray-500">(необязательно)</span>
                 </label>
                 <input
-                  type="date"
-                  className={`input-field ${
-                    errorsCreate.date ? "border-red-300" : ""
-                  }`}
-                  {...registerCreate("date", {
-                    required: "Дата обязательна",
+                  type="text"
+                  className={`input-field ${errorsCreate.venue ? "border-red-300" : ""}`}
+                  placeholder="Город, спортивный комплекс или адрес"
+                  {...registerCreate("venue", {
+                    maxLength: {
+                      value: 255,
+                      message: "Не более 255 символов",
+                    },
                   })}
                 />
-                {errorsCreate.date && (
+                {errorsCreate.venue && (
                   <p className="mt-1 text-sm text-red-600">
-                    {errorsCreate.date.message}
+                    {errorsCreate.venue.message}
                   </p>
                 )}
               </div>
+
+              <label className="block">
+                <span className="block text-sm font-medium text-gray-700 mb-2">
+                  Организатор (клуб или федерация)
+                </span>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="Название клуба или федерации"
+                  maxLength={255}
+                  {...registerCreate("organizer_organization")}
+                />
+              </label>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -998,6 +1088,7 @@ const AdminTournaments: React.FC = () => {
                 >
                   <option value="">Выберите тип турнира</option>
                   <option value={TournamentType.TRIPLETTE}>Триплеты</option>
+                  <option value={TournamentType.TEAM}>Командный</option>
                   <option value={TournamentType.DOUBLETTE_MALE}>
                     Дуплеты мужские
                   </option>
@@ -1039,6 +1130,7 @@ const AdminTournaments: React.FC = () => {
                 >
                   <option value="1">1-я категория (РФП)</option>
                   <option value="2">2-я категория (Региональный)</option>
+                  <option value="4">Чемпионат</option>
                   <option value="3">Без рейтинга</option>
                 </select>
                 {errorsCreate.category && (
@@ -1161,25 +1253,87 @@ const AdminTournaments: React.FC = () => {
                 )}
               </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Дата начала
+                  </label>
+                  <input
+                    type="date"
+                    className={`input-field ${
+                      errorsEdit.date ? "border-red-300" : ""
+                    }`}
+                    {...registerEdit("date", {
+                      required: "Дата турнира обязательна",
+                    })}
+                  />
+                  {errorsEdit.date && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errorsEdit.date.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Дата окончания{" "}
+                    <span className="font-normal text-gray-500">
+                      (необязательно)
+                    </span>
+                  </label>
+                  <input
+                    type="date"
+                    className={`input-field ${
+                      errorsEdit.end_date ? "border-red-300" : ""
+                    }`}
+                    {...registerEdit("end_date", {
+                      validate: (value, formValues) =>
+                        !value ||
+                        value >= formValues.date ||
+                        "Дата окончания не может быть раньше даты начала",
+                    })}
+                  />
+                  {errorsEdit.end_date && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errorsEdit.end_date.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Дата проведения
+                  Место проведения <span className="font-normal text-gray-500">(необязательно)</span>
                 </label>
                 <input
-                  type="date"
-                  className={`input-field ${
-                    errorsEdit.date ? "border-red-300" : ""
-                  }`}
-                  {...registerEdit("date", {
-                    required: "Дата турнира обязательна",
+                  type="text"
+                  className={`input-field ${errorsEdit.venue ? "border-red-300" : ""}`}
+                  placeholder="Город, спортивный комплекс или адрес"
+                  {...registerEdit("venue", {
+                    maxLength: {
+                      value: 255,
+                      message: "Не более 255 символов",
+                    },
                   })}
                 />
-                {errorsEdit.date && (
+                {errorsEdit.venue && (
                   <p className="mt-1 text-sm text-red-600">
-                    {errorsEdit.date.message}
+                    {errorsEdit.venue.message}
                   </p>
                 )}
               </div>
+
+              <label className="block">
+                <span className="block text-sm font-medium text-gray-700 mb-2">
+                  Организатор (клуб или федерация)
+                </span>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="Название клуба или федерации"
+                  maxLength={255}
+                  {...registerEdit("organizer_organization")}
+                />
+              </label>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1195,6 +1349,7 @@ const AdminTournaments: React.FC = () => {
                 >
                   <option value="">Выберите тип турнира</option>
                   <option value={TournamentType.TRIPLETTE}>Триплеты</option>
+                  <option value={TournamentType.TEAM}>Командный</option>
                   <option value={TournamentType.DOUBLETTE_MALE}>
                     Дуплеты мужские
                   </option>
@@ -1238,6 +1393,7 @@ const AdminTournaments: React.FC = () => {
                 >
                   <option value="1">1-я категория (РФП)</option>
                   <option value="2">2-я категория (Региональный)</option>
+                  <option value="4">Чемпионат</option>
                   <option value="3">Без рейтинга</option>
                 </select>
                 {errorsEdit.category && (
@@ -1261,6 +1417,9 @@ const AdminTournaments: React.FC = () => {
                 >
                   <option value={TournamentStatus.DRAFT}>
                     {getTournamentStatusText(TournamentStatus.DRAFT)}
+                  </option>
+                  <option value={TournamentStatus.ANNOUNCEMENT}>
+                    {getTournamentStatusText(TournamentStatus.ANNOUNCEMENT)}
                   </option>
                   <option value={TournamentStatus.REGISTRATION}>
                     {getTournamentStatusText(TournamentStatus.REGISTRATION)}
@@ -1287,7 +1446,7 @@ const AdminTournaments: React.FC = () => {
               {isAdmin && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Организатор турнира
+                    Пользователь-организатор
                   </label>
                   <p className="text-sm text-gray-600 mb-2">
                     {editingTournament.organizer?.name ||
@@ -1301,7 +1460,7 @@ const AdminTournaments: React.FC = () => {
 
               {!isAdmin && editingTournament.organizer && (
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Организатор</p>
+                  <p className="text-sm font-medium text-gray-700">Пользователь-организатор</p>
                   <p className="mt-1 text-sm text-gray-900">
                     {editingTournament.organizer.name ||
                       editingTournament.organizer.username}
