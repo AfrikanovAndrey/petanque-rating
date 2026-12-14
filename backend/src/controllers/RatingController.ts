@@ -581,11 +581,10 @@ export class RatingController {
     }
   }
 
-  // GET /api/rating/licenses — действующие лицензии на текущий календарный год (публичный доступ)
+  // GET /api/rating/licenses — действующие на сегодня лицензии (публичный доступ)
   static async getActiveLicenses(req: Request, res: Response): Promise<void> {
     try {
-      const year = new Date().getFullYear();
-      const players = await LicensedPlayerModel.getActiveLicensedPlayers(year);
+      const players = await LicensedPlayerModel.getActiveLicensedPlayers();
       res.json({
         success: true,
         data: players.map((p) => ({

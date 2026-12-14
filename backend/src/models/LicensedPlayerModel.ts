@@ -1,43 +1,117 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../config/database";
 import { LicensedPlayer, LicensedPlayerUploadData, Player } from "../types";
 
+// В админке декабрьские покупки относятся к следующему году.
+const licenseListYear = "YEAR(DATE_ADD(lp.license_date, INTERVAL 1 MONTH))";
+
+export class LicenseDateConflict extends Error {}
+
+export class InvalidLicenseDate extends Error {}
+
+async function validatePurchaseDate(connection: PoolConnection, date: string): Promise<void> {
+  const parsed = new Date(date);
+  if (typeof date !== "string" || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new InvalidLicenseDate("Некорректная дата лицензии");
+  }
+  const [rows] = await connection.execute<RowDataPacket[]>(
+    "SELECT CAST(? AS DATE) > CURDATE() AS is_future", [date]
+  );
+  if (rows[0].is_future) {
+    throw new InvalidLicenseDate("Дата покупки лицензии не может быть позже сегодняшней");
+  }
+}
+
+async function checkLicenseDate(
+  connection: PoolConnection,
+  playerId: number,
+  date: string,
+  confirmed: boolean
+): Promise<void> {
+  await validatePurchaseDate(connection, date);
+  await connection.execute("SELECT id FROM players WHERE id = ? FOR UPDATE", [playerId]);
+  const [rows] = await connection.execute<RowDataPacket[]>(
+    `SELECT DATE_FORMAT(license_date, '%d.%m.%Y') AS conflict_date,
+            DATE_FORMAT(?, '%d.%m.%Y') AS requested_date,
+            DATEDIFF(?, license_date) AS days_since_purchase,
+            CAST(? AS DATE) < DATE_ADD(license_date, INTERVAL 1 YEAR) AS early_renewal
+     FROM licensed_players
+     WHERE player_id = ?
+     ORDER BY license_date DESC, id DESC LIMIT 1 FOR UPDATE`,
+    [date, date, date, playerId]
+  );
+  const latest = rows[0];
+  if (!latest) return;
+  if (latest.days_since_purchase < 0) {
+    throw new InvalidLicenseDate(`Дата покупки раньше даты последней лицензии (${latest.conflict_date})`);
+  }
+  if (latest.days_since_purchase === 0) {
+    throw new InvalidLicenseDate(`У игрока уже есть лицензия от ${latest.conflict_date}`);
+  }
+  if (latest.early_renewal && !confirmed) {
+    throw new LicenseDateConflict(
+      `С даты приобретения последней лицензии (${latest.conflict_date}) и указанной вами даты (${latest.requested_date}) прошло менее года. Сохранить лицензию?`
+    );
+  }
+}
+
 export class LicensedPlayerModel {
+  static async createForPlayer(playerId: number, date: string, year: number, confirmed = false): Promise<number> {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      await checkLicenseDate(connection, playerId, date, confirmed);
+      const [result] = await connection.execute<ResultSetHeader>(
+        "INSERT INTO licensed_players (player_id, license_date, year) VALUES (?, ?, ?)",
+        [playerId, date, year]
+      );
+      await connection.commit();
+      return result.insertId;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
   // Получить всех лицензионных игроков с именами игроков и номерами лицензий
   static async getAllLicensedPlayers(
     year?: number
-  ): Promise<(LicensedPlayer & { player_name: string; license_number: string | null; city: string | null })[]> {
-    const query = year
-      ? `SELECT lp.*, p.name as player_name, p.license_number, p.city 
-         FROM licensed_players lp 
-         LEFT JOIN players p ON lp.player_id = p.id 
-         WHERE lp.year = ? 
-         ORDER BY p.name`
-      : `SELECT lp.*, p.name as player_name, p.license_number, p.city 
-         FROM licensed_players lp 
-         LEFT JOIN players p ON lp.player_id = p.id 
-         ORDER BY lp.year DESC, p.name`;
+  ): Promise<(LicensedPlayer & { list_year: number; player_name: string; license_number: string | null; city: string | null })[]> {
+    const query = `SELECT lp.*, ${licenseListYear} AS list_year,
+                          p.name AS player_name, p.license_number, p.city
+                   FROM licensed_players lp
+                   LEFT JOIN players p ON lp.player_id = p.id
+                   ${year ? `WHERE ${licenseListYear} = ?` : ""}
+                   ORDER BY list_year DESC, p.name`;
     const params = year ? [year] : [];
 
     const [rows] = await pool.execute<
-      (LicensedPlayer & { player_name: string; license_number: string | null; city: string | null })[] & RowDataPacket[]
+      (LicensedPlayer & { list_year: number; player_name: string; license_number: string | null; city: string | null })[] & RowDataPacket[]
     >(query, params);
     return rows;
   }
 
-  // Получить лицензионных игроков текущего года
-  static async getActiveLicensedPlayers(
-    year: number = new Date().getFullYear()
-  ): Promise<(LicensedPlayer & { player_name: string; license_number: string | null; city: string | null })[]> {
+  // Получить игроков с действующей лицензией
+  static async getActiveLicensedPlayers(): Promise<(LicensedPlayer & { player_name: string; license_number: string | null; city: string | null })[]> {
     const [rows] = await pool.execute<
       (LicensedPlayer & { player_name: string; license_number: string | null; city: string | null })[] & RowDataPacket[]
     >(
       `SELECT lp.*, p.name as player_name, p.license_number, p.city 
        FROM licensed_players lp 
        LEFT JOIN players p ON lp.player_id = p.id 
-       WHERE lp.year = ? 
-       ORDER BY p.name`,
-      [year]
+       WHERE lp.id = (
+         SELECT candidate.id
+         FROM licensed_players candidate
+         WHERE candidate.player_id = lp.player_id
+           AND candidate.license_date <= CURDATE()
+           AND DATE_ADD(candidate.license_date, INTERVAL 1 YEAR) > CURDATE()
+         ORDER BY candidate.license_date DESC, candidate.id DESC
+         LIMIT 1
+       )
+       ORDER BY p.name`
     );
     return rows;
   }
@@ -117,20 +191,17 @@ export class LicensedPlayerModel {
 
       let playerId: number | undefined;
 
-      // Если обновляется имя игрока, работаем с таблицей players
+      const [records] = await connection.execute<RowDataPacket[]>(
+        "SELECT player_id, year, DATE_FORMAT(license_date, '%Y-%m-%d') AS license_date FROM licensed_players WHERE id = ? FOR UPDATE",
+        [id]
+      );
+      if (!records.length) {
+        await connection.rollback();
+        return false;
+      }
+      const currentPlayerId = records[0].player_id;
+
       if (playerData.player_name !== undefined) {
-        // Получаем текущий player_id
-        const [currentRecord] = await connection.execute<RowDataPacket[]>(
-          "SELECT player_id FROM licensed_players WHERE id = ?",
-          [id]
-        );
-
-        if (currentRecord.length === 0) {
-          throw new Error("Лицензионный игрок не найден");
-        }
-
-        const currentPlayerId = currentRecord[0].player_id;
-
         // Проверяем, есть ли игрок с новым именем
         const [existingPlayer] = await connection.execute<RowDataPacket[]>(
           "SELECT id FROM players WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))",
@@ -176,6 +247,16 @@ export class LicensedPlayerModel {
             playerId = insertResult.insertId;
           }
         }
+      }
+
+      if (playerData.license_date !== undefined) {
+        await validatePurchaseDate(connection, playerData.license_date);
+        if (Number(playerData.license_date.slice(0, 4)) !== records[0].year) {
+          throw new InvalidLicenseDate("При редактировании лицензии нельзя изменить год покупки");
+        }
+      }
+      if (playerData.year !== undefined && playerData.year !== records[0].year) {
+        throw new InvalidLicenseDate("При редактировании лицензии нельзя изменить год покупки");
       }
 
       // Обновляем запись в licensed_players
@@ -374,7 +455,7 @@ export class LicensedPlayerModel {
   // Получить годы для которых есть лицензионные игроки
   static async getAvailableYears(): Promise<number[]> {
     const [rows] = await pool.execute<RowDataPacket[]>(
-      "SELECT DISTINCT year FROM licensed_players ORDER BY year DESC"
+      `SELECT DISTINCT ${licenseListYear} AS year FROM licensed_players lp ORDER BY year DESC`
     );
     return rows.map((row: any) => row.year);
   }
@@ -385,7 +466,7 @@ export class LicensedPlayerModel {
     cities: { city: string; count: number }[];
   }> {
     const [totalRows] = await pool.execute<RowDataPacket[]>(
-      "SELECT COUNT(*) as count FROM licensed_players WHERE year = ?",
+      `SELECT COUNT(*) as count FROM licensed_players lp WHERE ${licenseListYear} = ?`,
       [year]
     );
 
@@ -393,7 +474,7 @@ export class LicensedPlayerModel {
       `SELECT p.city, COUNT(*) as count 
        FROM licensed_players lp
        JOIN players p ON lp.player_id = p.id
-       WHERE lp.year = ? AND p.city IS NOT NULL
+       WHERE ${licenseListYear} = ? AND p.city IS NOT NULL
        GROUP BY p.city 
        ORDER BY count DESC`,
       [year]

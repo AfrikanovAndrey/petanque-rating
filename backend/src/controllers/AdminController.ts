@@ -4,7 +4,7 @@ import { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import * as XLSX from "xlsx";
 import { pool } from "../config/database";
 import { AuthRequest } from "../middleware/auth";
-import { LicensedPlayerModel } from "../models/LicensedPlayerModel";
+import { InvalidLicenseDate, LicenseDateConflict, LicensedPlayerModel } from "../models/LicensedPlayerModel";
 import { PlayerModel } from "../models/PlayerModel";
 import { TeamModel } from "../models/TeamModel";
 import { TournamentModel } from "../models/TournamentModel";
@@ -5807,10 +5807,7 @@ export class AdminController {
     res: Response
   ): Promise<void> {
     try {
-      const year = req.query.year
-        ? parseInt(req.query.year as string)
-        : new Date().getFullYear();
-      const players = await LicensedPlayerModel.getActiveLicensedPlayers(year);
+      const players = await LicensedPlayerModel.getActiveLicensedPlayers();
       res.json({
         success: true,
         data: players,
@@ -5884,14 +5881,11 @@ export class AdminController {
       }
 
       // Автоматически вычисляем год из даты лицензии
-      const licenseYear = new Date(license_date).getFullYear();
-      const currentYear = new Date().getFullYear();
-
-      // Проверяем, что лицензия создается только на текущий год
-      if (licenseYear !== currentYear) {
+      const licenseYear = new Date(license_date).getUTCFullYear();
+      if (Number.isNaN(licenseYear)) {
         res.status(400).json({
           success: false,
-          message: `Можно добавить лицензию только на текущий ${currentYear} год. Указана дата для ${licenseYear} года.`,
+          message: "Некорректная дата лицензии",
         });
         return;
       }
@@ -5917,33 +5911,31 @@ export class AdminController {
 
       const player = existingPlayers[0];
 
-      // Проверяем, есть ли уже лицензия для этого игрока в этом году
-      const [existingLicense] = await pool.execute<RowDataPacket[]>(
-        "SELECT id FROM licensed_players WHERE player_id = ? AND year = ?",
-        [player.id, licenseYear]
-      );
-
-      if (existingLicense.length > 0) {
-        res.status(400).json({
-          success: false,
-          message: `У игрока "${player.name}" уже есть лицензия на ${licenseYear} год`,
-        });
-        return;
-      }
-
-      // Добавляем лицензию игроку (год вычисляется автоматически)
-      const [result] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO licensed_players (player_id, license_date, year) 
-         VALUES (?, ?, ?)`,
-        [player.id, license_date, licenseYear]
+      const licenseId = await LicensedPlayerModel.createForPlayer(
+        player.id, license_date, licenseYear, req.body.confirmLicenseDate === true
       );
 
       res.json({
         success: true,
         message: "Лицензия успешно добавлена",
-        player_id: result.insertId,
+        player_id: licenseId,
       });
     } catch (error) {
+      if (error instanceof InvalidLicenseDate) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      if (error instanceof LicenseDateConflict) {
+        res.status(409).json({ success: false, requiresConfirmation: true, message: error.message });
+        return;
+      }
+      if ((error as { code?: string }).code === "ER_DUP_ENTRY") {
+        res.status(400).json({
+          success: false,
+          message: "У игрока уже есть лицензия на этот год",
+        });
+        return;
+      }
       console.error("Ошибка создания лицензии:", error);
       res.status(500).json({
         success: false,
@@ -5983,14 +5975,11 @@ export class AdminController {
 
       // Если обновляется дата лицензии, проверяем и пересчитываем год
       if (updateData.license_date) {
-        const newLicenseYear = new Date(updateData.license_date).getFullYear();
-        const currentYear = new Date().getFullYear();
-
-        // Проверяем, что новая дата тоже для текущего года
-        if (newLicenseYear !== currentYear) {
+        const newLicenseYear = new Date(updateData.license_date).getUTCFullYear();
+        if (Number.isNaN(newLicenseYear)) {
           res.status(400).json({
             success: false,
-            message: `Можно указать дату лицензии только для текущего ${currentYear} года. Указана дата для ${newLicenseYear} года.`,
+            message: "Некорректная дата лицензии",
           });
           return;
         }
@@ -6015,6 +6004,17 @@ export class AdminController {
         });
       }
     } catch (error) {
+      if (error instanceof InvalidLicenseDate) {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      if ((error as { code?: string }).code === "ER_DUP_ENTRY") {
+        res.status(400).json({
+          success: false,
+          message: "У игрока уже есть лицензия на этот год",
+        });
+        return;
+      }
       console.error("Ошибка обновления лицензии:", error);
       res.status(500).json({
         success: false,

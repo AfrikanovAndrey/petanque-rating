@@ -7,6 +7,7 @@ interface LicensedPlayer {
   city: string;
   license_date: string;
   year: number;
+  list_year: number;
   created_at: string;
   updated_at: string;
 }
@@ -25,10 +26,11 @@ interface Player {
 const AdminLicensedPlayers: React.FC = () => {
   const [players, setPlayers] = useState<LicensedPlayer[]>([]);
   const [statistics, setStatistics] = useState<Statistics | null>(null);
-  const [years, setYears] = useState<number[]>([]);
-  const [selectedYear, setSelectedYear] = useState<number>(
-    new Date().getFullYear()
-  );
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const today = [currentYear, String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const [years, setYears] = useState<number[]>([currentYear]);
+  const [selectedYear, setSelectedYear] = useState<number | "">(currentYear);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -50,8 +52,11 @@ const AdminLicensedPlayers: React.FC = () => {
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadData();
     loadYears();
+  }, []);
+
+  useEffect(() => {
+    loadData();
     loadStatistics();
   }, [selectedYear]);
 
@@ -124,7 +129,12 @@ const AdminLicensedPlayers: React.FC = () => {
       });
       const data = await response.json();
       if (data.success) {
-        setYears(data.data);
+        const availableYears = Array.from(new Set<number>([currentYear, ...data.data]))
+          .sort((a, b) => b - a);
+        setYears(availableYears);
+        setSelectedYear((year) =>
+          year === "" || availableYears.includes(year) ? year : currentYear
+        );
       }
     } catch (error) {
       console.error("Ошибка загрузки годов:", error);
@@ -184,6 +194,9 @@ const AdminLicensedPlayers: React.FC = () => {
     }
   };
 
+  const [licenseWarning, setLicenseWarning] = useState("");
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async () => {
     // Валидация: игрок должен быть выбран из списка
     if (!editingPlayer && !selectedPlayerId) {
@@ -191,6 +204,7 @@ const AdminLicensedPlayers: React.FC = () => {
       return;
     }
 
+    setSaving(true);
     try {
       const url = editingPlayer
         ? `/api/admin/licensed-players/${editingPlayer.id}`
@@ -201,10 +215,15 @@ const AdminLicensedPlayers: React.FC = () => {
       const response = await fetch(url, {
         method,
         headers: getAuthHeaders(),
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, confirmLicenseDate: Boolean(licenseWarning) }),
       });
 
       const data = await response.json();
+      if (response.status === 409 && data.requiresConfirmation) {
+        setLicenseWarning(data.message);
+        return;
+      }
+      setLicenseWarning("");
       if (data.success) {
         setShowModal(false);
         setEditingPlayer(null);
@@ -220,12 +239,15 @@ const AdminLicensedPlayers: React.FC = () => {
         setSearchQuery("");
         loadData();
         loadStatistics();
+        loadYears();
       } else {
         alert(`Ошибка: ${data.message}`);
       }
     } catch (error) {
       console.error("Ошибка сохранения:", error);
       alert("Ошибка при сохранении");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -252,6 +274,7 @@ const AdminLicensedPlayers: React.FC = () => {
       if (data.success) {
         loadData();
         loadStatistics();
+        loadYears();
       } else {
         alert(`Ошибка: ${data.message}`);
       }
@@ -424,7 +447,7 @@ const AdminLicensedPlayers: React.FC = () => {
             </label>
             <select
               value={selectedYear}
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+              onChange={(e) => setSelectedYear(e.target.value === "" ? "" : Number(e.target.value))}
               className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
             >
               <option value="">Все годы</option>
@@ -480,7 +503,7 @@ const AdminLicensedPlayers: React.FC = () => {
                     {formatDate(player.license_date)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {player.year}
+                    {player.list_year}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <button
@@ -512,13 +535,18 @@ const AdminLicensedPlayers: React.FC = () => {
 
       {/* Модальное окно для добавления/редактирования */}
       {showModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full px-4 z-50">
+          <div
+            className={`relative top-20 mx-auto w-full p-5 border shadow-lg rounded-md bg-white ${
+              licenseWarning ? "max-w-2xl" : "max-w-sm"
+            }`}
+          >
             <div className="mt-3">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
                 {editingPlayer ? "Редактировать лицензию" : "Добавить лицензию"}
               </h3>
-              <div className="space-y-4">
+              {licenseWarning && <p role="alert" className="text-amber-800">{licenseWarning}</p>}
+              <fieldset hidden={Boolean(licenseWarning)} disabled={saving || Boolean(licenseWarning)} className="space-y-4">
                 <div className="relative" ref={suggestionsRef}>
                   <label className="block text-sm font-medium text-gray-700">
                     ФИО игрока
@@ -590,24 +618,25 @@ const AdminLicensedPlayers: React.FC = () => {
                   </label>
                   <input
                     type="date"
+                    min={editingPlayer ? `${editingPlayer.year}-01-01` : undefined}
+                    max={editingPlayer && editingPlayer.year < currentYear ? `${editingPlayer.year}-12-31` : today}
                     value={formData.license_date}
                     onChange={(e) =>
                       setFormData({ ...formData, license_date: e.target.value })
                     }
                     className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                    min={`${new Date().getFullYear()}-01-01`}
-                    max={`${new Date().getFullYear()}-12-31`}
                     required
                   />
-                  <p className="mt-1 text-sm text-gray-500">
-                    Можно указать дату только для текущего{" "}
-                    {new Date().getFullYear()} года
-                  </p>
                 </div>
-              </div>
+              </fieldset>
               <div className="flex justify-end space-x-2 mt-6">
                 <button
+                  disabled={saving}
                   onClick={() => {
+                    if (licenseWarning) {
+                      setLicenseWarning("");
+                      return;
+                    }
                     setShowModal(false);
                     setEditingPlayer(null);
                     setFormData({
@@ -626,6 +655,7 @@ const AdminLicensedPlayers: React.FC = () => {
                   Отмена
                 </button>
                 <button
+                  disabled={saving}
                   onClick={handleSave}
                   className="px-4 py-2 bg-blue-500 hover:bg-blue-700 text-white rounded"
                 >

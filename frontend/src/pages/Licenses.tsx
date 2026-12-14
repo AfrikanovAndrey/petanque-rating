@@ -46,9 +46,6 @@ const Licenses: React.FC = () => {
           Действующие лицензии
         </h1>
       </div>
-      <p className="text-gray-600 mb-2">
-        Список лицензий на {currentYear} календарный год.
-      </p>
       <p className="text-gray-700 font-medium mb-6">
         Всего: {(licenses ?? []).length} лицензий.
       </p>
