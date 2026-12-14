@@ -1,3 +1,4 @@
+import { pool as regionPool } from "../config/database";
 import { Router } from "express";
 import {
   AdminController,
@@ -956,5 +957,30 @@ router.delete(
   }),
   ClubController.remove,
 );
+
+router.post("/regions", requireAdmin, saveRegion);
+router.put("/regions/:id", requireAdmin, saveRegion);
+
+async function saveRegion(req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) {
+  const name = typeof req.body.name === "string" && req.body.name.trim();
+  if (!name || name.length > 255) {
+    res.status(400).json({message: "Введите название длиной до 255 символов"});
+    return;
+  }
+  try {
+    if (req.params.id) {
+      const [result] = await regionPool.execute<import("mysql2").ResultSetHeader>(
+        "UPDATE tournament_regions SET name = ? WHERE id = ?", [name, req.params.id]);
+      if (!result.affectedRows) { res.sendStatus(404); return; }
+    } else {
+      await regionPool.execute("INSERT INTO tournament_regions (name) VALUES (?)", [name]);
+    }
+    res.sendStatus(204);
+  } catch (error) {
+    if ((error as {code?: string}).code === "ER_DUP_ENTRY") {
+      res.status(409).json({message: "Такой регион уже существует"});
+    } else { next(error); }
+  }
+}
 
 export default router;

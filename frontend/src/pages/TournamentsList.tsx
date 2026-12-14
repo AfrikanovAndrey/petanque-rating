@@ -3,9 +3,9 @@ import { isUpcomingTournament } from "../utils/tournamentYearTabs";
 import { TrophyIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import TournamentListFiltersPanel from "../components/TournamentListFiltersPanel";
-import { tournamentsApi } from "../services/api";
+import { getRegions, tournamentsApi } from "../services/api";
 import { type PublicTournamentListItem, TournamentStatus } from "../types";
 import {
   applyTournamentListFilters,
@@ -28,6 +28,8 @@ import {
 } from "../utils/cookieConsent";
 
 const TournamentsList: React.FC = () => {
+  const {regionId} = useParams();
+  const {data: regions} = useQuery("regions", getRegions);
   const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
   const [manualYear, setSelectedYear] = useState<number | null>(null);
@@ -36,13 +38,21 @@ const TournamentsList: React.FC = () => {
   );
 
   const {
-    data: tournaments,
+    data: allTournaments,
     isLoading,
     error,
   } = useQuery(["tournaments", "public"], async () => {
     const response = await tournamentsApi.getAllTournaments();
     return response.data.data || [];
   });
+
+  const tournaments = useMemo(() => {
+    if (!regionId) return allTournaments;
+    return allTournaments?.filter(tournament =>
+      tournament.region_id === Number(regionId) &&
+      (tournament.category === "NO_RATING" || tournament.category === "REGIONAL")
+    );
+  }, [allTournaments, regionId]);
 
   const yearTabs = useMemo(
     () => (tournaments?.length ? buildYearTabs(tournaments, currentYear, {
@@ -202,6 +212,9 @@ const TournamentsList: React.FC = () => {
           )}
         </td>
         <td className="px-4 py-4 text-center text-sm text-gray-700">
+          {regions?.find(region => region.id === tournament.region_id)?.name || "—"}
+        </td>
+        <td className="px-4 py-4 text-center text-sm text-gray-700">
           {tournament.venue || (
             <span className="text-gray-400">—</span>
           )}
@@ -230,7 +243,7 @@ const TournamentsList: React.FC = () => {
         <div className="flex items-center gap-2">
           <TrophyIcon className="h-8 w-8 text-primary-600" aria-hidden="true" />
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Турниры
+            Турниры{regionId && regions && ` · ${regions.find(region => region.id === Number(regionId))?.name ?? "Регион не найден"}`}
           </h1>
         </div>
 
@@ -293,6 +306,9 @@ const TournamentsList: React.FC = () => {
                 scope="col"
                 className="min-w-[208px] px-4 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider"
               >
+                Регион
+              </th>
+              <th scope="col" className="px-4 py-3 text-center text-xs uppercase">
                 Место проведения
               </th>
               <th
@@ -317,14 +333,14 @@ const TournamentsList: React.FC = () => {
               key={selectedYear}
               initiallyExpanded={selectedYear < defaultYear}
               tournaments={displayedTournaments}
-              colSpan={7}
+              colSpan={8}
               showEmptyYear={yearTournaments.length === 0}
             >
               {renderTournament}
             </TournamentListRows>
             {yearTournaments.length > 0 && displayedTournaments.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center">
+                <td colSpan={8} className="px-6 py-12 text-center">
                   <TrophyIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
                   <h3 className="text-lg font-medium text-gray-900 mb-2">
                     Нет турниров

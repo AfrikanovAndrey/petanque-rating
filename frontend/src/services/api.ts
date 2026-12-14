@@ -38,6 +38,12 @@ const api = axios.create({
   },
 });
 
+export interface TournamentRegion { id: number; name: string }
+export const getRegions = async () => (await api.get<TournamentRegion[]>("/regions")).data;
+export const saveRegion = (name: string, id?: number) => id
+  ? api.put(`/admin/regions/${id}`, { name })
+  : api.post("/admin/regions", { name });
+
 /** Создание турнира без загрузки результатов (POST /admin/tournaments) */
 export type CreateBlankTournamentBody = {
   name: string;
@@ -46,6 +52,7 @@ export type CreateBlankTournamentBody = {
   type: TournamentType;
   category: string;
   regulations?: string;
+  region_id?: number | null;
   venue?: string;
   organizer_organization?: string;
 };
@@ -570,6 +577,7 @@ export const adminApi = {
       conducted_online?: boolean;
       regulations?: string | null;
       rating_fixed_date?: string | null;
+      region_id?: number | null;
       venue?: string | null;
       organizer_organization?: string | null;
     }

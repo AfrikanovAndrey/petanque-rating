@@ -21,7 +21,7 @@ import TournamentResultsUploadModal from "../../components/admin/TournamentResul
 import { EditRegisteredTeamModal } from "../../components/EditRegisteredTeamModal";
 import { RegisterTeamModal } from "../../components/RegisterTeamModal";
 import RegulationsMarkdown from "../../components/RegulationsMarkdown";
-import { adminApi, ratingApi } from "../../services/api";
+import { adminApi, getRegions, ratingApi } from "../../services/api";
 import {
   TournamentRegisteredTeam,
   TournamentStatus,
@@ -51,6 +51,7 @@ interface TournamentParamsForm {
   category: string;
   status: TournamentStatus;
   regulations: string;
+  region_id: string;
   venue: string;
   organizer_organization: string;
   fix_rating: boolean;
@@ -108,6 +109,8 @@ const AdminTournamentRegistration: React.FC = () => {
       retry: false,
     }
   );
+
+  const { data: regions = [] } = useQuery("regions", getRegions);
 
   const { data: fullRating } = useQuery(
     [
@@ -215,6 +218,7 @@ const AdminTournamentRegistration: React.FC = () => {
         ? TournamentStatus.DRAFT
         : TournamentStatus.REGISTRATION,
       regulations: "",
+      region_id: "",
       venue: "",
       organizer_organization: "",
       fix_rating: false,
@@ -267,6 +271,7 @@ const AdminTournamentRegistration: React.FC = () => {
             ? TournamentStatus.FINAL_REGISTRATION
             : TournamentStatus.REGISTRATION)) as TournamentStatus,
       regulations: t.regulations ?? "",
+      region_id: String(t.region_id ?? ""),
       venue: t.venue ?? "",
       organizer_organization: t.organizer_organization ?? "",
       fix_rating: Boolean(t.rating_fixed_date),
@@ -287,6 +292,7 @@ const AdminTournamentRegistration: React.FC = () => {
         end_date: form.end_date || null,
         status: form.status,
         regulations: form.regulations.trim() === "" ? null : form.regulations,
+        region_id: Number(form.region_id) || null,
         venue: form.venue.trim() === "" ? null : form.venue.trim(),
         organizer_organization: form.organizer_organization.trim() || null,
         rating_fixed_date: form.fix_rating ? form.rating_fixed_date : null,
@@ -799,6 +805,16 @@ const AdminTournamentRegistration: React.FC = () => {
               </select>
             </div>
           </div>
+
+          <label className="block">
+            <span className="block text-sm font-medium text-gray-700 mb-1">Регион</span>
+            <select className="input-field" value={watch("region_id")} {...register("region_id")}>
+              <option value="">Не указан</option>
+              {regions.map(region => (
+                <option key={region.id} value={region.id}>{region.name}</option>
+              ))}
+            </select>
+          </label>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

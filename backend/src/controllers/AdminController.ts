@@ -176,6 +176,14 @@ export const registrationCsvUploadMiddleware = registrationCsvUpload.single(
   "registration_csv"
 );
 
+async function isExistingRegion(id: unknown): Promise<boolean> {
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) return false;
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    "SELECT id FROM tournament_regions WHERE id = ?", [id]
+  );
+  return rows.length > 0;
+}
+
 export class AdminController {
   /** Статусы, в которых можно подтверждать/менять/добавлять заявки. */
   private static isRegistrationEditableStatus(
@@ -1053,9 +1061,15 @@ export class AdminController {
         category,
         regulations,
         conducted_online,
+        region_id,
         venue,
         organizer_organization,
       } = req.body;
+
+      if (region_id != null && !(await isExistingRegion(region_id))) {
+        res.status(400).json({ success: false, message: "Выберите регион из списка" });
+        return;
+      }
 
       if (!name || typeof name !== "string" || !name.trim()) {
         res.status(400).json({
@@ -1171,6 +1185,7 @@ export class AdminController {
         venueText,
         endDate,
         organizer_organization?.trim() || null,
+        region_id,
       );
 
       res.status(201).json({
@@ -5129,9 +5144,15 @@ export class AdminController {
         regulations,
         rating_fixed_date,
         conducted_online,
+        region_id,
         venue,
         organizer_organization,
       } = req.body;
+
+      if (region_id != null && !(await isExistingRegion(region_id))) {
+        res.status(400).json({ success: false, message: "Выберите регион из списка" });
+        return;
+      }
 
       // Проверяем, что передан хотя бы один параметр для обновления
       if (
@@ -5145,6 +5166,7 @@ export class AdminController {
         regulations === undefined &&
         rating_fixed_date === undefined &&
         conducted_online === undefined &&
+        region_id === undefined &&
         venue === undefined &&
         organizer_organization === undefined
       ) {
@@ -5364,6 +5386,7 @@ export class AdminController {
         organizer_organization === undefined
           ? undefined
           : organizer_organization?.trim() || null,
+        region_id,
       );
 
       if (success) {

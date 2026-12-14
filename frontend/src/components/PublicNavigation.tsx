@@ -15,6 +15,9 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "../utils";
 
+import { useQuery } from "react-query";
+import { getRegions } from "../services/api";
+
 type NavIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
 type NavChild = {
@@ -46,6 +49,8 @@ const PublicNavigation: React.FC = () => {
 
   const [ratingExpanded, setRatingExpanded] = useState(isRatingSection);
 
+  const {data: regions = []} = useQuery("regions", getRegions);
+  const [regionsExpanded, setRegionsExpanded] = useState(location.pathname.startsWith("/tournaments"));
   const navigationItems: NavItem[] = [
     {
       name: "Рейтинг",
@@ -76,6 +81,7 @@ const PublicNavigation: React.FC = () => {
     {
       name: "Турниры",
       href: "/tournaments",
+      children: regions.map(region => ({name: region.name, href: `/tournaments/regions/${region.id}`, icon: TrophyIcon, current: location.pathname === `/tournaments/regions/${region.id}`})),
       icon: TrophyIcon,
       current: location.pathname.startsWith("/tournaments"),
     },
@@ -166,7 +172,9 @@ const PublicNavigation: React.FC = () => {
           <div className="space-y-1">
             {navigationItems.map((item) => {
               const Icon = item.icon;
-              if (item.children) {
+              if (item.children?.length) {
+                const expanded = item.href === "/" ? ratingExpanded : regionsExpanded;
+                const setExpanded = item.href === "/" ? setRatingExpanded : setRegionsExpanded;
                 return (
                   <div key={item.name}>
                     <div className="flex items-center gap-1">
@@ -183,23 +191,21 @@ const PublicNavigation: React.FC = () => {
                         type="button"
                         className="p-2 rounded-lg text-black hover:bg-gray-50"
                         aria-label={
-                          ratingExpanded
-                            ? "Свернуть раздел Рейтинг"
-                            : "Развернуть раздел Рейтинг"
+                          `${expanded ? "Свернуть" : "Развернуть"} раздел ${item.name}`
                         }
-                        aria-expanded={ratingExpanded}
-                        onClick={() => setRatingExpanded((open) => !open)}
+                        aria-expanded={expanded}
+                        onClick={() => setExpanded((open) => !open)}
                         tabIndex={isSidebarOpen ? undefined : -1}
                       >
                         <ChevronDownIcon
                           className={cn(
                             "h-5 w-5 transition-transform",
-                            ratingExpanded && "rotate-180"
+                            expanded && "rotate-180"
                           )}
                         />
                       </button>
                     </div>
-                    {ratingExpanded && (
+                    {expanded && (
                       <div className="mt-1 ml-4 space-y-1">
                         {item.children.map((child) => {
                           const ChildIcon = child.icon;

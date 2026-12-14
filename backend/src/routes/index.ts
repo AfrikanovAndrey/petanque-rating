@@ -5,9 +5,17 @@ import adminRoutes from "./admin";
 import teamsRoutes from "./teams";
 import clubsRoutes from "./clubs";
 
+import { pool } from "../config/database";
+
 const router = Router();
 
 // Подключаем все роуты с соответствующими префиксами
+router.get("/regions", async (_req, res, next) => {
+  try {
+    const [rows] = await pool.execute("SELECT id, name FROM tournament_regions ORDER BY id");
+    res.json(rows);
+  } catch (error) { next(error); }
+});
 router.use("/auth", authRoutes);
 router.use("/rating", ratingRoutes);
 router.use("/admin", adminRoutes);

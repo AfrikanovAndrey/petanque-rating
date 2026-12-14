@@ -105,6 +105,7 @@ export type PublicTournamentListItem = Pick<
   | "category"
   | "date"
   | "end_date"
+  | "region_id"
   | "venue"
   | "organizer_organization"
   | "status"
@@ -117,6 +118,7 @@ export interface Tournament {
   category: string;
   date: string;
   end_date?: string | null;
+  region_id?: number | null;
   venue?: string | null;
   organizer_organization?: string | null;
   /** Если задана — рейтинг команд считается на эту дату, а не на сегодня */

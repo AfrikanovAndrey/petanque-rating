@@ -94,7 +94,7 @@ export class TournamentModel {
 
   static async getPublicTournaments(): Promise<PublicTournamentListItem[]> {
     const [rows] = await pool.execute<(PublicTournamentListItem & RowDataPacket)[]>(
-      `SELECT id, name, type, category, date, end_date, venue, organizer_organization, status
+      `SELECT id, name, type, category, date, end_date, region_id, venue, organizer_organization, status
        FROM tournaments
        WHERE status <> ?
        ORDER BY date DESC`,
@@ -204,10 +204,11 @@ export class TournamentModel {
     venue: string | null = null,
     endDate: string | null = null,
     organizerOrganization: string | null = null,
+    regionId: number | null = null,
   ): Promise<number> {
     const executor = connection || pool;
     const [result] = await executor.execute<ResultSetHeader>(
-      "INSERT INTO tournaments (name, type, category, date, end_date, venue, manual, conducted_online, status, regulations, organizer_user_id, organizer_organization) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO tournaments (name, type, category, date, end_date, venue, manual, conducted_online, status, regulations, organizer_user_id, organizer_organization, region_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         name,
         type,
@@ -221,6 +222,7 @@ export class TournamentModel {
         regulations,
         organizerUserId,
         organizerOrganization,
+        regionId,
       ],
     );
     return result.insertId;
@@ -252,6 +254,7 @@ export class TournamentModel {
     venue?: string | null,
     endDate?: string | null,
     organizerOrganization?: string | null,
+    regionId?: number | null,
   ): Promise<boolean> {
     const updates: string[] = [];
     const values: any[] = [];
@@ -285,6 +288,10 @@ export class TournamentModel {
       values.push(organizerOrganization);
     }
 
+    if (regionId !== undefined) {
+      updates.push("region_id = ?");
+      values.push(regionId);
+    }
     if (venue !== undefined) {
       updates.push("venue = ?");
       values.push(venue);

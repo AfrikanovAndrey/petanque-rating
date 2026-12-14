@@ -27,6 +27,7 @@ import AdminTournamentInProgress from "./pages/admin/AdminTournamentInProgress";
 import AdminTournamentFinished from "./pages/admin/AdminTournamentFinished";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminPlayers from "./pages/admin/AdminPlayers";
+import AdminRegions from "./pages/admin/AdminRegions";
 import AdminClubs from "./pages/admin/AdminClubs";
 import AdminLicensedPlayers from "./pages/admin/AdminLicensedPlayers";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -127,6 +128,14 @@ function App() {
               }
             />
 
+            <Route
+              path="/tournaments/regions/:regionId"
+              element={
+                <Layout>
+                  <TournamentsList />
+                </Layout>
+              }
+            />
             <Route
               path="/tournaments"
               element={
@@ -317,6 +326,18 @@ function App() {
               }
             />
 
+            <Route
+              path="/admin/regions"
+              element={
+                <ProtectedRoute>
+                  <AdminRoleRoute allowedRoles={[UserRole.ADMIN]}>
+                    <AdminLayout>
+                      <AdminRegions />
+                    </AdminLayout>
+                  </AdminRoleRoute>
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/admin/settings"
               element={

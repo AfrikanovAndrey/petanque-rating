@@ -57,6 +57,7 @@ interface TournamentEditForm {
   type: TournamentType;
   category: string;
   status: TournamentStatus;
+  region_id: string;
   venue: string;
   organizer_organization: string;
 }
@@ -68,9 +69,12 @@ interface TournamentCreateBlankForm {
   type: string;
   category: string;
   regulations: string;
+  region_id: string;
   venue: string;
   organizer_organization: string;
 }
+
+import { getRegions } from "../../services/api";
 
 const AdminTournaments: React.FC = () => {
   const navigate = useNavigate();
@@ -105,6 +109,7 @@ const AdminTournaments: React.FC = () => {
     number | null
   >(null);
 
+  const { data: regions = [] } = useQuery("regions", getRegions);
   const queryClient = useQueryClient();
 
   const {
@@ -127,6 +132,7 @@ const AdminTournaments: React.FC = () => {
       type: "",
       category: "1",
       regulations: "",
+      region_id: "",
       venue: "",
       organizer_organization: "",
     },
@@ -240,6 +246,7 @@ const AdminTournaments: React.FC = () => {
         type: data.type as TournamentType,
         category: data.category,
         regulations: data.regulations,
+        region_id: Number(data.region_id) || null,
         venue: data.venue,
         organizer_organization: data.organizer_organization,
       });
@@ -273,6 +280,7 @@ const AdminTournaments: React.FC = () => {
         date: data.updateData.date,
         end_date: data.updateData.end_date || null,
         status: data.updateData.status,
+        region_id: Number(data.updateData.region_id) || null,
         venue: data.updateData.venue,
         organizer_organization: data.updateData.organizer_organization,
       });
@@ -376,6 +384,7 @@ const AdminTournaments: React.FC = () => {
         ? formatDateForInput(String(tournament.end_date))
         : "",
       status: tournament.status ?? TournamentStatus.FINISHED,
+      region_id: String(tournament.region_id ?? ""),
       venue: tournament.venue ?? "",
       organizer_organization: tournament.organizer_organization ?? "",
     });
@@ -398,6 +407,7 @@ const AdminTournaments: React.FC = () => {
       type: "",
       category: "1",
       regulations: "",
+      region_id: "",
       venue: "",
       organizer_organization: "",
     });
@@ -554,6 +564,9 @@ const AdminTournaments: React.FC = () => {
                     Название турнира
                   </th>
                   <th scope="col" className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                    Регион
+                  </th>
+                  <th scope="col" className="text-left text-xs text-gray-500 uppercase">
                     Место проведения
                   </th>
                   <th scope="col" className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase">
@@ -587,7 +600,7 @@ const AdminTournaments: React.FC = () => {
                   key={selectedYear}
                   initiallyExpanded={selectedYear !== null && selectedYear < currentYear}
                   tournaments={displayedTournaments}
-                  colSpan={12}
+                  colSpan={13}
                 >
                 {(tournament: Tournament) => {
                   const isRegistration =
@@ -649,6 +662,9 @@ const AdminTournaments: React.FC = () => {
                       {tournament.name}
                     </td>
                     <td className="px-1 py-2 text-sm text-gray-700 [overflow-wrap:anywhere]">
+                      {regions.find(region => region.id === tournament.region_id)?.name || "—"}
+                    </td>
+                    <td className="px-1 py-2 text-sm">
                       {tournament.venue || "—"}
                     </td>
                     <td className="px-1 py-2 [overflow-wrap:anywhere] text-center text-sm text-gray-700">
@@ -1039,6 +1055,12 @@ const AdminTournaments: React.FC = () => {
                 </div>
               </div>
 
+              <label className="block text-sm font-medium">Регион
+                <select className="input-field" {...registerCreate("region_id")}>
+                  <option value="">Не указан</option>
+                  {regions.map(region => <option key={region.id} value={region.id}>{region.name}</option>)}
+                </select>
+              </label>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Место проведения <span className="font-normal text-gray-500">(необязательно)</span>
@@ -1300,6 +1322,12 @@ const AdminTournaments: React.FC = () => {
                 </div>
               </div>
 
+              <label className="block text-sm font-medium">Регион
+                <select className="input-field" {...registerEdit("region_id")}>
+                  <option value="">Не указан</option>
+                  {regions.map(region => <option key={region.id} value={region.id}>{region.name}</option>)}
+                </select>
+              </label>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Место проведения <span className="font-normal text-gray-500">(необязательно)</span>

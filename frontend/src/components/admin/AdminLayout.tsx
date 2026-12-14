@@ -148,6 +148,12 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       roles: [UserRole.ADMIN],
     },
     {
+      name: "Регионы турниров",
+      href: "/admin/regions",
+      icon: CogIcon,
+      roles: [UserRole.ADMIN],
+    },
+    {
       name: "Настройки",
       href: "/admin/settings",
       icon: CogIcon,
