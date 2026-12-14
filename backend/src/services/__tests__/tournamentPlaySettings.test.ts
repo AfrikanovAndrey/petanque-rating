@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   parseTiebreakerOrder,
   performGroupDraw,
@@ -9,8 +10,8 @@ import {
   TournamentPlayFormat,
 } from "../../types";
 
-describe("validatePlaySettings", () => {
-  it("принимает французскую систему только при размере 4", () => {
+test.describe("validatePlaySettings", () => {
+  test("принимает французскую систему только при размере 4", () => {
     expect(
       validatePlaySettings({
         play_format: TournamentPlayFormat.GROUPS,
@@ -27,7 +28,7 @@ describe("validatePlaySettings", () => {
     ).not.toBeNull();
   });
 
-  it("отклоняет групповой формат без размера", () => {
+  test("отклоняет групповой формат без размера", () => {
     expect(
       validatePlaySettings({
         play_format: TournamentPlayFormat.GROUPS,
@@ -36,7 +37,7 @@ describe("validatePlaySettings", () => {
     ).not.toBeNull();
   });
 
-  it("принимает швейцарку с турами и полным списком показателей", () => {
+  test("принимает швейцарку с турами и полным списком показателей", () => {
     expect(
       validatePlaySettings({
         play_format: TournamentPlayFormat.SWISS,
@@ -52,7 +53,7 @@ describe("validatePlaySettings", () => {
     ).toBeNull();
   });
 
-  it("принимает швейцарку без дополнительных показателей", () => {
+  test("принимает швейцарку без дополнительных показателей", () => {
     expect(
       validatePlaySettings({
         play_format: TournamentPlayFormat.SWISS,
@@ -62,7 +63,7 @@ describe("validatePlaySettings", () => {
     ).toBeNull();
   });
 
-  it("принимает швейцарку с частичным списком показателей", () => {
+  test("принимает швейцарку с частичным списком показателей", () => {
     expect(
       validatePlaySettings({
         play_format: TournamentPlayFormat.SWISS,
@@ -76,8 +77,8 @@ describe("validatePlaySettings", () => {
   });
 });
 
-describe("parseTiebreakerOrder", () => {
-  it("нормализует устаревший DOUBLE_BUCHHOLZ в TOTAL_BUCHHOLZ", () => {
+test.describe("parseTiebreakerOrder", () => {
+  test("нормализует устаревший DOUBLE_BUCHHOLZ в TOTAL_BUCHHOLZ", () => {
     expect(parseTiebreakerOrder(["DOUBLE_BUCHHOLZ", "BUCHHOLZ"])).toEqual([
       TiebreakerCriterion.TOTAL_BUCHHOLZ,
       TiebreakerCriterion.BUCHHOLZ,
@@ -85,8 +86,8 @@ describe("parseTiebreakerOrder", () => {
   });
 });
 
-describe("performGroupDraw", () => {
-  it("распределяет команды по группам не больше заданного размера", () => {
+test.describe("performGroupDraw", () => {
+  test("распределяет команды по группам не больше заданного размера", () => {
     const teamIds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const groups = performGroupDraw(teamIds, 4);
 
@@ -99,15 +100,15 @@ describe("performGroupDraw", () => {
     }
   });
 
-  it("выравнивает размеры групп (6 команд, max 4 → 3+3)", () => {
+  test("выравнивает размеры групп (6 команд, max 4 → 3+3)", () => {
     const groups = performGroupDraw([1, 2, 3, 4, 5, 6], 4);
     expect(groups).toHaveLength(2);
     expect(groups.map((g) => g.team_ids.length).sort()).toEqual([3, 3]);
   });
 });
 
-describe("validateManualGroupDraw", () => {
-  it("принимает полное равномерное распределение без дублей", () => {
+test.describe("validateManualGroupDraw", () => {
+  test("принимает полное равномерное распределение без дублей", () => {
     expect(
       validateManualGroupDraw(
         [
@@ -120,7 +121,7 @@ describe("validateManualGroupDraw", () => {
     ).toBeNull();
   });
 
-  it("отклоняет неравномерное 4+2 при max 4 и 6 командах", () => {
+  test("отклоняет неравномерное 4+2 при max 4 и 6 командах", () => {
     expect(
       validateManualGroupDraw(
         [
@@ -133,7 +134,7 @@ describe("validateManualGroupDraw", () => {
     ).not.toBeNull();
   });
 
-  it("отклоняет незавершённое распределение", () => {
+  test("отклоняет незавершённое распределение", () => {
     expect(
       validateManualGroupDraw(
         [{ group_number: 1, team_ids: [1, 2, 3] }],
@@ -143,7 +144,7 @@ describe("validateManualGroupDraw", () => {
     ).not.toBeNull();
   });
 
-  it("отклоняет дубли команд", () => {
+  test("отклоняет дубли команд", () => {
     expect(
       validateManualGroupDraw(
         [

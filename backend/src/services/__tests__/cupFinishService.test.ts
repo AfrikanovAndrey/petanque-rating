@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   areCupMatchesComplete,
   cupSizeForTeam,
@@ -39,8 +40,8 @@ function match(
   };
 }
 
-describe("areCupMatchesComplete", () => {
-  it("требует счета и обе команды", () => {
+test.describe("areCupMatchesComplete", () => {
+  test("требует счета и обе команды", () => {
     expect(
       areCupMatchesComplete([
         match({
@@ -69,7 +70,7 @@ describe("areCupMatchesComplete", () => {
     ).toBe(false);
   });
 
-  it("при AB ждёт появления сеток A и B", () => {
+  test("при AB ждёт появления сеток A и B", () => {
     const abOnly = [
       match({
         cup: "AB",
@@ -85,8 +86,8 @@ describe("areCupMatchesComplete", () => {
   });
 });
 
-describe("derivePlacementsForCup", () => {
-  it("для сетки на 4: победитель, финалист, 3 и 4 места", () => {
+test.describe("derivePlacementsForCup", () => {
+  test("для сетки на 4: победитель, финалист, 3 и 4 места", () => {
     const matches = [
       match({
         cup: "A",
@@ -140,8 +141,8 @@ describe("derivePlacementsForCup", () => {
   });
 });
 
-describe("loserPositionForEliminationRound", () => {
-  it("для 16: 1/8 → 1/4 → 1/2", () => {
+test.describe("loserPositionForEliminationRound", () => {
+  test("для 16: 1/8 → 1/4 → 1/2", () => {
     expect(loserPositionForEliminationRound(16, 1)).toBe(
       CupPosition.ROUND_OF_16,
     );
@@ -154,8 +155,8 @@ describe("loserPositionForEliminationRound", () => {
   });
 });
 
-describe("deriveCupPlacements", () => {
-  it("разносит команды по кубкам", () => {
+test.describe("deriveCupPlacements", () => {
+  test("разносит команды по кубкам", () => {
     const matches = [
       match({
         cup: "A",
@@ -186,8 +187,8 @@ describe("deriveCupPlacements", () => {
   });
 });
 
-describe("cupWinsLosesModifiers", () => {
-  it("для кубка на 8: победитель +3", () => {
+test.describe("cupWinsLosesModifiers", () => {
+  test("для кубка на 8: победитель +3", () => {
     expect(cupWinsLosesModifiers(8, CupPosition.WINNER)).toEqual({
       winsModifier: 3,
       losesModifier: 0,
@@ -195,8 +196,8 @@ describe("cupWinsLosesModifiers", () => {
   });
 });
 
-describe("cupSizeForTeam", () => {
-  it("считает размер по первому раунду", () => {
+test.describe("cupSizeForTeam", () => {
+  test("считает размер по первому раунду", () => {
     const matches = [
       match({
         cup: "A",

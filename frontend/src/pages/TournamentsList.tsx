@@ -182,7 +182,7 @@ const TournamentsList: React.FC = () => {
             : undefined
         }
       >
-        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
+        <td className="px-2 py-4 text-center text-sm text-gray-900">
           {formatTournamentDate(tournament.date, tournament.end_date, true)}
         </td>
         <td className="w-px px-1 py-4 whitespace-nowrap text-center">
@@ -201,7 +201,7 @@ const TournamentsList: React.FC = () => {
             tournament.name
           )}
         </td>
-        <td className="px-4 sm:px-6 py-4 text-center text-sm text-gray-700">
+        <td className="px-4 py-4 text-center text-sm text-gray-700">
           {tournament.venue || (
             <span className="text-gray-400">—</span>
           )}
@@ -215,7 +215,7 @@ const TournamentsList: React.FC = () => {
             <span className="text-gray-400">—</span>
           )}
         </td>
-        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-center text-sm text-gray-700">
+        <td className="px-3 py-4 whitespace-nowrap text-center text-sm text-gray-700">
           {isUnrated
             ? null
             : getTornamentCategoryText(tournament.category) ?? "—"}
@@ -273,7 +273,7 @@ const TournamentsList: React.FC = () => {
             <tr>
               <th
                 scope="col"
-                className="px-4 sm:px-6 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider"
+                className="w-28 px-2 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider"
               >
                 Дата проведения
               </th>
@@ -291,7 +291,7 @@ const TournamentsList: React.FC = () => {
               </th>
               <th
                 scope="col"
-                className="min-w-[240px] px-4 sm:px-6 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider"
+                className="min-w-[208px] px-4 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider"
               >
                 Место проведения
               </th>
@@ -307,7 +307,7 @@ const TournamentsList: React.FC = () => {
               >
                 Организатор
               </th>
-              <th scope="col" className="px-4 sm:px-6 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider">
+              <th scope="col" className="min-w-[160px] px-3 py-3 text-center text-xs font-medium text-gray-900 uppercase tracking-wider">
                 Категория
               </th>
             </tr>

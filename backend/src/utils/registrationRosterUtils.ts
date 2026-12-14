@@ -144,9 +144,10 @@ export function parseRegistrationRosterJson(
   return { version: REGISTRATION_ROSTER_VERSION, slots };
 }
 
-export function getExpectedSlotCount(type: TournamentType): number {
+export function getExpectedSlotCount(type: TournamentType): number | null {
   switch (type) {
     case TournamentType.TEAM:
+      return null;
     case TournamentType.TRIPLETTE:
       return 4;
     case TournamentType.DOUBLETTE_MALE:
@@ -275,7 +276,7 @@ export function legacyPlayerIdsToRequestSlots(
   type: TournamentType,
   playerIds: number[],
 ): RegistrationRosterRequestSlot[] | null {
-  const expected = getExpectedSlotCount(type);
+  const expected = getExpectedSlotCount(type) ?? Math.max(1, playerIds.length);
   const slots: RegistrationRosterRequestSlot[] = [];
   for (const id of playerIds) {
     if (!Number.isInteger(id) || id <= 0) {
@@ -300,7 +301,7 @@ export function validateRegistrationRequestSlotsShape(
   type: TournamentType,
   slots: RegistrationRosterRequestSlot[],
 ): string | null {
-  const expected = getExpectedSlotCount(type);
+  const expected = getExpectedSlotCount(type) ?? Math.max(1, slots.length);
   if (slots.length !== expected) {
     return `Ожидается ${expected} слот(а) состава, получено ${slots.length}.`;
   }

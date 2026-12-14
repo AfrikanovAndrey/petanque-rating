@@ -84,6 +84,9 @@ import {
 } from "../types";
 import { parseRegistrationCsv } from "../utils/registrationCsv";
 import {
+  parseRegistrationRosterJson,
+  registrationRosterHasNewPlayer,
+  type RegistrationRosterStored,
   getExpectedSlotCount,
   legacyPlayerIdsToRequestSlots,
 } from "../utils/registrationRosterUtils";
@@ -223,7 +226,7 @@ export class AdminController {
 
     switch (type) {
       case TournamentType.TEAM:
-        return n === 4 ? null : "Для командного турнира нужны 4 игрока.";
+        return n > 0 ? null : "Укажите хотя бы одного игрока.";
       case TournamentType.TRIPLETTE:
         if (n < 3 || n > 4) {
           return "В триплете укажите от 3 до 4 игроков.";
@@ -3955,8 +3958,8 @@ export class AdminController {
       const ttype = tournament.type as TournamentType;
       const expected = getExpectedSlotCount(ttype);
       const minPlayers =
-        ttype === TournamentType.TRIPLETTE ? 3 : expected;
-      const maxPlayers = expected;
+        ttype === TournamentType.TRIPLETTE ? 3 : expected ?? 1;
+      const maxPlayers = expected ?? Infinity;
 
       let imported = 0;
       let skippedDuplicates = 0;
@@ -3974,7 +3977,7 @@ export class AdminController {
             `${label}: для этого типа турнира нужно ${
               minPlayers === maxPlayers
                 ? `${minPlayers}`
-                : `${minPlayers}–${maxPlayers}`
+                : expected === null ? "хотя бы одного" : `${minPlayers}–${maxPlayers}`
             } игрок(ов), в файле — ${names.length} (${names.join(", ")})`,
           );
           continue;
@@ -4144,7 +4147,7 @@ export class AdminController {
       return;
     }
 
-    const body = req.body as { player_ids?: unknown };
+    const body = req.body as { player_ids?: unknown; slot_player_ids?: unknown };
     if (!Array.isArray(body.player_ids)) {
       res.status(400).json({
         success: false,
@@ -4178,7 +4181,14 @@ export class AdminController {
       return;
     }
 
-    if (playerIds.length === 0) {
+    const positions = body.slot_player_ids;
+    if (positions !== undefined && (!Array.isArray(positions) ||
+        positions.some(id => id !== null && (!Number.isSafeInteger(id) || id <= 0)) ||
+        JSON.stringify(positions.filter(id => id !== null)) !== JSON.stringify(playerIds))) {
+      res.status(400).json({ success: false, message: "Некорректный порядок игроков в составе" });
+      return;
+    }
+    if (!playerIds.length && positions === undefined) {
       res.status(400).json({
         success: false,
         message: "Укажите хотя бы одного игрока",
@@ -4224,12 +4234,11 @@ export class AdminController {
       }
       lockAcquired = true;
 
-      const currentlyRegistered = await TournamentRegistrationModel.isTeamRegistered(
-        tournamentId,
-        currentTeamId,
-        connection
+      const [registrations] = await connection.execute<RowDataPacket[]>(
+        "SELECT * FROM tournament_registrations WHERE tournament_id = ? AND team_id = ? FOR UPDATE",
+        [tournamentId, currentTeamId]
       );
-      if (!currentlyRegistered) {
+      if (!registrations.length) {
         await connection.rollback();
         res.status(404).json({
           success: false,
@@ -4238,8 +4247,15 @@ export class AdminController {
         return;
       }
 
-      const [playerRows] = await connection.execute<RowDataPacket[]>(
-        `SELECT id, gender FROM players WHERE id IN (${playerIds
+      const currentRoster = parseRegistrationRosterJson(registrations[0].registration_roster_json);
+      const isTeam = tournament.type === TournamentType.TEAM;
+      if (isTeam && registrationRosterHasNewPlayer(currentRoster) && !Array.isArray(positions)) {
+        await connection.rollback();
+        res.status(409).json({ success: false, message: "Обновите страницу для редактирования заявки с новыми игроками" });
+        return;
+      }
+      const [playerRows] = playerIds.length === 0 ? [[]] : await connection.execute<RowDataPacket[]>(
+        `SELECT id, name, gender FROM players WHERE id IN (${playerIds
           .map(() => "?")
           .join(",")})`,
         playerIds
@@ -4264,7 +4280,23 @@ export class AdminController {
         };
       });
 
-      const rosterError = AdminController.validateRegistrationRoster(
+      let pendingRoster: RegistrationRosterStored | null = null;
+      if (isTeam && Array.isArray(positions)) {
+        const previous = currentRoster?.slots ?? [];
+        const slots: RegistrationRosterStored["slots"] = [];
+        const names = new Map(playerRows.map(row => [Number(row.id), String(row.name)]));
+        for (let i = 0; i < Math.max(previous.length, positions.length); i++) {
+          const id = positions[i];
+          if (id != null) {
+            slots.push({ kind: "player", player_id: id, display_name: names.get(id)! });
+          } else if (previous[i]?.kind === "new") {
+            slots.push(previous[i]);
+          }
+        }
+        if (slots.some(slot => slot.kind === "new")) pendingRoster = { version: 1, slots };
+      }
+
+      const rosterError = pendingRoster ? null : AdminController.validateRegistrationRoster(
         tournament.type as TournamentType,
         players
       );
@@ -4274,7 +4306,13 @@ export class AdminController {
         return;
       }
 
-      let team = await TeamModel.findExistingTeamWithOrder(
+      if (pendingRoster && JSON.stringify(pendingRoster) === JSON.stringify(currentRoster)) {
+        await connection.rollback();
+        res.json({ success: true, message: "Состав команды не изменился" });
+        return;
+      }
+
+      const team = pendingRoster ? null : await TeamModel.findExistingTeamWithOrder(
         playerIds,
         connection
       );
@@ -4285,7 +4323,7 @@ export class AdminController {
         nextTeamId = await TeamModel.createTeam(playerIds, connection);
       }
 
-      if (nextTeamId === currentTeamId) {
+      if (nextTeamId === currentTeamId && !registrationRosterHasNewPlayer(currentRoster)) {
         await connection.rollback();
         res.json({
           success: true,
@@ -4294,7 +4332,7 @@ export class AdminController {
         return;
       }
 
-      const alreadyRegistered = await TournamentRegistrationModel.isTeamRegistered(
+      const alreadyRegistered = nextTeamId !== currentTeamId && await TournamentRegistrationModel.isTeamRegistered(
         tournamentId,
         nextTeamId,
         connection
@@ -4312,7 +4350,8 @@ export class AdminController {
         tournamentId,
         currentTeamId,
         nextTeamId,
-        connection
+        connection,
+        pendingRoster
       );
       if (!replaced) {
         await connection.rollback();

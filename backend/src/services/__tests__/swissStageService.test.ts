@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   buildSwissStageView,
   collectDownfloatersForRound,
@@ -30,8 +31,8 @@ function seedsFromIds(ids: number[]): SwissSeedEntry[] {
   }));
 }
 
-describe("playerRatingsForSwissSeed", () => {
-  it("сортирует DESC и в триплете оставляет не больше трёх", () => {
+test.describe("playerRatingsForSwissSeed", () => {
+  test("сортирует DESC и в триплете оставляет не больше трёх", () => {
     expect(
       playerRatingsForSwissSeed(
         [10, 40, 30, 20],
@@ -44,16 +45,16 @@ describe("playerRatingsForSwissSeed", () => {
   });
 });
 
-describe("comparePlayerRatingsForSeed", () => {
-  it("сравнивает по позициям после сортировки DESC, недостающих считает 0", () => {
+test.describe("comparePlayerRatingsForSeed", () => {
+  test("сравнивает по позициям после сортировки DESC, недостающих считает 0", () => {
     expect(comparePlayerRatingsForSeed([80, 70], [100, 50])).toBeGreaterThan(0);
     expect(comparePlayerRatingsForSeed([80, 70], [80, 60])).toBeLessThan(0);
     expect(comparePlayerRatingsForSeed([50], [50, 0])).toBe(0);
   });
 });
 
-describe("seedTeamsByRating", () => {
-  it("сортирует по сумме рейтинга DESC", () => {
+test.describe("seedTeamsByRating", () => {
+  test("сортирует по сумме рейтинга DESC", () => {
     const seeded = seedTeamsByRating(
       [
         { team_id: 1, rating: 50, player_ratings: [50] },
@@ -65,7 +66,7 @@ describe("seedTeamsByRating", () => {
     expect(seeded.map((s) => s.team_id)).toEqual([2, 3, 1]);
   });
 
-  it("при равной сумме выше сид у команды с более высоким личным рейтингом игрока", () => {
+  test("при равной сумме выше сид у команды с более высоким личным рейтингом игрока", () => {
     const seeded = seedTeamsByRating(
       [
         { team_id: 1, rating: 150, player_ratings: [80, 70] },
@@ -77,7 +78,7 @@ describe("seedTeamsByRating", () => {
     expect(seeded.map((s) => s.team_id)).toEqual([2, 1, 3]);
   });
 
-  it("при равном первом игроке сравнивает второго и далее", () => {
+  test("при равном первом игроке сравнивает второго и далее", () => {
     const seeded = seedTeamsByRating(
       [
         { team_id: 1, rating: 150, player_ratings: [80, 40, 30] },
@@ -88,7 +89,7 @@ describe("seedTeamsByRating", () => {
     expect(seeded.map((s) => s.team_id)).toEqual([2, 1]);
   });
 
-  it("личный рейтинг важнее жребия", () => {
+  test("личный рейтинг важнее жребия", () => {
     const seq = [99, 1];
     let i = 0;
     const seeded = seedTeamsByRating(
@@ -103,7 +104,7 @@ describe("seedTeamsByRating", () => {
     expect(seeded[1].random_tie).toBe(99);
   });
 
-  it("при полном равенстве рейтингов (включая 0) — по random_tie", () => {
+  test("при полном равенстве рейтингов (включая 0) — по random_tie", () => {
     const seq = [10, 90, 40];
     let i = 0;
     const seeded = seedTeamsByRating(
@@ -120,7 +121,7 @@ describe("seedTeamsByRating", () => {
     expect(seeded[2].random_tie).toBe(10);
   });
 
-  it("без player_ratings при равной сумме использует жребий", () => {
+  test("без player_ratings при равной сумме использует жребий", () => {
     const seq = [10, 90, 40];
     let i = 0;
     const seeded = seedTeamsByRating(
@@ -137,8 +138,8 @@ describe("seedTeamsByRating", () => {
   });
 });
 
-describe("seedTeamsByExplicitOrder", () => {
-  it("назначает сиды в переданном порядке", () => {
+test.describe("seedTeamsByExplicitOrder", () => {
+  test("назначает сиды в переданном порядке", () => {
     const seeded = seedTeamsByExplicitOrder(
       [
         { team_id: 1, rating: 10 },
@@ -154,19 +155,19 @@ describe("seedTeamsByExplicitOrder", () => {
   });
 });
 
-describe("validateSwissSeedOrder", () => {
-  it("принимает полный уникальный порядок", () => {
+test.describe("validateSwissSeedOrder", () => {
+  test("принимает полный уникальный порядок", () => {
     expect(validateSwissSeedOrder([2, 1, 3], [1, 2, 3])).toBeNull();
   });
 
-  it("отклоняет дубликаты и пропуски", () => {
+  test("отклоняет дубликаты и пропуски", () => {
     expect(validateSwissSeedOrder([1, 1, 2], [1, 2, 3])).toMatch(/более одного/);
     expect(validateSwissSeedOrder([1, 2], [1, 2, 3])).toMatch(/Ожидается/);
   });
 });
 
-describe("pairRound1HalfMethod", () => {
-  it("для 40 команд: 1–21 … 20–40", () => {
+test.describe("pairRound1HalfMethod", () => {
+  test("для 40 команд: 1–21 … 20–40", () => {
     const seeds = seedsFromIds(Array.from({ length: 40 }, (_, i) => i + 1));
     const fixtures = pairRound1HalfMethod(seeds);
     expect(fixtures.filter((f) => !f.is_bye)).toHaveLength(20);
@@ -181,7 +182,7 @@ describe("pairRound1HalfMethod", () => {
     });
   });
 
-  it("для 5 команд: слабейшая со «Свободен», half 1–3, 2–4", () => {
+  test("для 5 команд: слабейшая со «Свободен», half 1–3, 2–4", () => {
     const seeds = seedsFromIds([11, 22, 33, 44, 55]);
     const fixtures = pairRound1HalfMethod(seeds);
     const pairs = fixtures.filter((f) => !f.is_bye);
@@ -198,8 +199,8 @@ describe("pairRound1HalfMethod", () => {
   });
 });
 
-describe("pairNextRoundByScoreGroups", () => {
-  it("не проставляет номера дорожек (только вручную)", () => {
+test.describe("pairNextRoundByScoreGroups", () => {
+  test("не проставляет номера дорожек (только вручную)", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const round1: SwissMatchScores[] = [
       {
@@ -223,7 +224,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(round2.every((f) => f.court == null)).toBe(true);
   });
 
-  it("сводит команды с одинаковым числом побед и избегает rematch", () => {
+  test("сводит команды с одинаковым числом побед и избегает rematch", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const round1: SwissMatchScores[] = [
       {
@@ -260,7 +261,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(played.size).toBe(4);
   });
 
-  it("исключает снятую команду из паринга следующего тура", () => {
+  test("исключает снятую команду из паринга следующего тура", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const round1: SwissMatchScores[] = [
       {
@@ -299,7 +300,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(round2.filter((f) => !f.is_bye)).toHaveLength(1);
   });
 
-  it("Direct pairing: верхняя половина группы против нижней по сиду", () => {
+  test("Direct pairing: верхняя половина группы против нижней по сиду", () => {
     const seeds = seedsFromIds([1, 2, 3, 4, 5, 6, 7, 8]);
     // Все 8 «победили» (условно один тур с разными соперниками) —
     // в одном score-group Direct: 1–5, 2–6, 3–7, 4–8
@@ -347,7 +348,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(pairs).toEqual(["1-5", "2-6", "3-7", "4-8"]);
   });
 
-  it("Direct rematch: обмен соперниками с соседней парой", () => {
+  test("Direct rematch: обмен соперниками с соседней парой", () => {
     // Все с 1 победой; сыгран 2–6. Идеал 1–5, 2–6, 3–7, 4–8 → без 2–6
     const seeds = seedsFromIds([1, 2, 3, 4, 5, 6, 7, 8]);
     const prior: SwissMatchScores[] = [
@@ -424,7 +425,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(pairs).toHaveLength(4);
   });
 
-  it("нечётная score-группа: floater ↔ лучший нижней; Direct + «Свободен»", () => {
+  test("нечётная score-группа: floater ↔ лучший нижней; Direct + «Свободен»", () => {
     const seeds = seedsFromIds([1, 2, 3, 4, 5]);
     // Тур 1 (с «Свободен»): 1–4, 2–5, 3–Свободен → wins: 1,2,3=1; 4,5,FREE=0
     const round1: SwissMatchScores[] = [
@@ -468,7 +469,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(free[0].score_b).toBe(7);
   });
 
-  it("порядок пар в туре: Direct группы → float → нижестоящая", () => {
+  test("порядок пар в туре: Direct группы → float → нижестоящая", () => {
     const seeds = seedsFromIds([1, 2, 3, 4, 5, 6]);
     // После R1: wins 1 = {1,2,3}, wins 0 = {4,5,6} — оба нечётные? 3 и 3.
     const round1: SwissMatchScores[] = [
@@ -506,7 +507,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(order).toEqual(["1-2", "3-4", "5-6"]);
   });
 
-  it("orderSwissRoundMatches: W2 Direct → float → W0", () => {
+  test("orderSwissRoundMatches: W2 Direct → float → W0", () => {
     const wins = new Map<number, number>([
       [1, 2],
       [2, 2],
@@ -524,7 +525,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(ordered.map((m) => m.id)).toEqual([20, 10, 30]);
   });
 
-  it("pickDownfloater пропускает avoid и берёт следующего с конца", () => {
+  test("pickDownfloater пропускает avoid и берёт следующего с конца", () => {
     const pool = [
       { team_id: 1, seed: 1, wins: 1 },
       { team_id: 2, seed: 2, wins: 1 },
@@ -535,7 +536,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(pool.map((t) => t.team_id)).toEqual([1, 3]);
   });
 
-  it("pickDownfloater: не спускает сильного из верхней половины, если слабейший только в avoid", () => {
+  test("pickDownfloater: не спускает сильного из верхней половины, если слабейший только в avoid", () => {
     // Пул как W4: слабейшая 45 в avoid; следующая 20 — выше середины (3+45)/2=24
     const pool = [
       { team_id: 3, seed: 3, wins: 4 },
@@ -553,7 +554,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(pool.some((t) => t.team_id === 20)).toBe(true);
   });
 
-  it("downfloat: не повторяет float, если флоатились в одном из двух предыдущих туров", () => {
+  test("downfloat: не повторяет float, если флоатились в одном из двух предыдущих туров", () => {
     const seeds = seedsFromIds([1, 2, 3, 4, 5]);
     const round1: SwissMatchScores[] = [
       {
@@ -604,7 +605,7 @@ describe("pairNextRoundByScoreGroups", () => {
     expect(free[0].team_a_id).toBe(2);
   });
 
-  it("pickFloatOpponent пропускает прошлого recipient’а", () => {
+  test("pickFloatOpponent пропускает прошлого recipient’а", () => {
     const pool = [
       { team_id: 10, seed: 1, wins: 0 },
       { team_id: 20, seed: 2, wins: 0 },
@@ -622,8 +623,8 @@ describe("pairNextRoundByScoreGroups", () => {
   });
 });
 
-describe("validateSwissCourtNumber", () => {
-  it("отклоняет повтор номера дорожки в том же туре", () => {
+test.describe("validateSwissCourtNumber", () => {
+  test("отклоняет повтор номера дорожки в том же туре", () => {
     const matches = [
       { id: 1, round_number: 2, court: 3, is_bye: false },
       { id: 2, round_number: 2, court: 5, is_bye: false },
@@ -635,8 +636,8 @@ describe("validateSwissCourtNumber", () => {
   });
 });
 
-describe("computeSwissStandings", () => {
-  it("ранжирует по победам и разнице", () => {
+test.describe("computeSwissStandings", () => {
+  test("ранжирует по победам и разнице", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const matches: SwissMatchScores[] = [
       {
@@ -665,7 +666,7 @@ describe("computeSwissStandings", () => {
     expect(standings[0].tiebreakers.POINT_DIFF).toBe(8);
   });
 
-  it("считает Бухгольц как сумму побед оппонентов", () => {
+  test("считает Бухгольц как сумму побед оппонентов", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     // 1 beat 3, 2 beat 4 → wins: 1=1,2=1,3=0,4=0
     // Buchholz(1)=wins(3)=0, Buchholz(2)=0
@@ -717,7 +718,7 @@ describe("computeSwissStandings", () => {
     expect(byId.get(4)!.tiebreakers.BUCHHOLZ).toBe(2);
   });
 
-  it("считает варианты Бухгольца по результатам соперников", () => {
+  test("считает варианты Бухгольца по результатам соперников", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     // Тур 1: 1–3 (1 победил), 2–4 (2 победил)
     // Тур 2: 1–2 (1 победил), 3–4 (3 победил)
@@ -778,7 +779,7 @@ describe("computeSwissStandings", () => {
     expect(byId.get(2)!.tiebreakers.AVERAGED_BUCHHOLZ_1).toBe(0);
   });
 
-  it("матч со «Свободен»: 1 победа, разница +6, Бухгольц 0", () => {
+  test("матч со «Свободен»: 1 победа, разница +6, Бухгольц 0", () => {
     const seeds = seedsFromIds([1, 2, 3]);
     // Тур 1: 1–2, 3–Свободен → wins: 1=1, 2=0, 3=1, FREE=0
     const matches: SwissMatchScores[] = [
@@ -812,7 +813,7 @@ describe("computeSwissStandings", () => {
     expect(byId.get(-1)!.point_diff).toBe(-6);
   });
 
-  it("Бергер: сумма побед обыгранных соперников, поражения с множителем 0", () => {
+  test("Бергер: сумма побед обыгранных соперников, поражения с множителем 0", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     // R1: 1 beat 3, 2 beat 4 → wins 1=1,2=1,3=0,4=0
     // R2: 1 beat 2, 4 beat 3 → wins 1=2,2=1,3=0,4=1
@@ -864,7 +865,7 @@ describe("computeSwissStandings", () => {
     expect(byId.get(4)!.tiebreakers.BERGER).toBe(0);
   });
 
-  it("места: победы, затем коэффициенты в заданном порядке, затем сид", () => {
+  test("места: победы, затем коэффициенты в заданном порядке, затем сид", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     // R1: 1 beats 3 13-0, 2 beats 4 13-10
     // wins: 1=1, 2=1, 3=0, 4=0
@@ -934,7 +935,7 @@ describe("computeSwissStandings", () => {
     expect(withExtraWins.map((s) => s.wins)).toEqual([2, 1, 1, 0]);
   });
 
-  it("при равных победах и коэфф. порядок мест следует порядку показателей", () => {
+  test("при равных победах и коэфф. порядок мест следует порядку показателей", () => {
     // Две команды с 1 победой: у 10 лучше Бухгольц, у 20 лучше разница.
     const seeds: SwissSeedEntry[] = [
       { team_id: 10, seed: 1, rating: 100, random_tie: 50 },
@@ -1003,8 +1004,8 @@ describe("computeSwissStandings", () => {
   });
 });
 
-describe("buildSwissStageView", () => {
-  it("не учитывает партии незавершённого тура в итогах", () => {
+test.describe("buildSwissStageView", () => {
+  test("не учитывает партии незавершённого тура в итогах", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const teams = seeds.map((s) => ({
       team_id: s.team_id,
@@ -1065,7 +1066,7 @@ describe("buildSwissStageView", () => {
     expect(byId.get(4)!.wins).toBe(0);
   });
 
-  it("проставляет withdrawn_from_round в итогах", () => {
+  test("проставляет withdrawn_from_round в итогах", () => {
     const seeds = seedsFromIds([1, 2, 3, 4]);
     const teams = seeds.map((s) => ({
       team_id: s.team_id,

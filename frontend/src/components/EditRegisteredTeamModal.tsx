@@ -63,9 +63,9 @@ function getSlotConfig(type: TournamentType): SlotCfg {
       };
     case TournamentType.TEAM:
       return {
-        slots: 4,
-        min: 4,
-        max: 4,
+        slots: 1,
+        min: 1,
+        max: Infinity,
         genders: [undefined, undefined, undefined, undefined],
       };
     case TournamentType.TRIPLETTE:
@@ -101,7 +101,9 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
   );
 
   const buildInitialSlots = useCallback((): (PlayerSearchResult | null)[] => {
-    const size = cfg.slots;
+    const size = tournament.type === TournamentType.TEAM
+      ? Math.max(1, team.roster_slots?.length ?? 0, team.player_ids.length)
+      : cfg.slots;
     const base = Array.from({ length: size }, () => null) as (
       | PlayerSearchResult
       | null
@@ -129,7 +131,7 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
       };
     }
     return base;
-  }, [cfg.slots, team.player_ids, team.players, team.roster_slots]);
+  }, [cfg.slots, tournament.type, team.player_ids, team.players, team.roster_slots]);
 
   const [slots, setSlots] = useState<(PlayerSearchResult | null)[]>(() =>
     buildInitialSlots()
@@ -154,6 +156,9 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
     const filled = slots.filter((s): s is PlayerSearchResult => s !== null);
     const ids = filled.map((p) => p.id);
 
+    const isTeam = tournament.type === TournamentType.TEAM;
+    const hasPending = team.roster_slots?.some((slot, i) => slot.kind === "new" && !slots[i]);
+
     if (new Set(ids).size !== ids.length) {
       setFormError("Один игрок не может быть выбран дважды.");
       return;
@@ -164,7 +169,7 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
         setFormError(`В триплете укажите от ${cfg.min} до ${cfg.max} игроков.`);
         return;
       }
-    } else if (filled.length !== cfg.slots) {
+    } else if (isTeam ? !ids.length && !hasPending : filled.length !== cfg.slots) {
       setFormError("Заполните все поля, выбрав игроков из списка.");
       return;
     }
@@ -174,7 +179,8 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
       const res = await adminApi.updateTournamentRegistrationTeam(
         tournamentId,
         team.team_id,
-        ids
+        ids,
+        isTeam ? slots.map(slot => slot?.id ?? null) : undefined
       );
       if (!res.data.success) {
         setFormError(String(res.data.message || "Ошибка изменения состава"));
@@ -242,6 +248,9 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
             )}
           </div>
 
+          {tournament.type === TournamentType.TEAM && (
+            <button type="button" onClick={() => setSlots(prev => [...prev, null])}>Добавить игрока</button>
+          )}
           {slots.map((slot, i) => {
             const rosterSlot = (team.roster_slots ?? [])[i];
             const pendingNewSlot =
@@ -284,7 +293,7 @@ export const EditRegisteredTeamModal: React.FC<Props> = ({
                   </p>
                 )}
                 <PlayerAutocompleteField
-                  label={buildPlayerFieldLabel(i, cfg.slots, cfg.genders[i])}
+                  label={buildPlayerFieldLabel(i, slots.length, cfg.genders[i])}
                   gender={cfg.genders[i]}
                   value={slot}
                   onChange={(p) => {

@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   allocateCups,
   buildAbResultQualified,
@@ -31,8 +32,8 @@ function team(
   };
 }
 
-describe("rankTeamsFromGroups", () => {
-  it("берёт 5 первых и 3 лучших вторых для квоты 8", () => {
+test.describe("rankTeamsFromGroups", () => {
+  test("берёт 5 первых и 3 лучших вторых для квоты 8", () => {
     const teams: QualifiedTeam[] = [
       team(11, 1, 1, 3, 20),
       team(12, 1, 2, 2, 5),
@@ -57,8 +58,8 @@ describe("rankTeamsFromGroups", () => {
   });
 });
 
-describe("rankTeamsFromSwiss", () => {
-  it("упорядочивает по месту итогов швейцарки", () => {
+test.describe("rankTeamsFromSwiss", () => {
+  test("упорядочивает по месту итогов швейцарки", () => {
     const ranked = rankTeamsFromSwiss([
       { team_id: 3, place: 2, wins: 2, point_diff: 5, points_for: 20 },
       { team_id: 1, place: 1, wins: 3, point_diff: 10, points_for: 30 },
@@ -69,8 +70,8 @@ describe("rankTeamsFromSwiss", () => {
   });
 });
 
-describe("pairSeededBracket", () => {
-  it("для 8: ветки 1–8, 4–5 и 2–7, 3–6", () => {
+test.describe("pairSeededBracket", () => {
+  test("для 8: ветки 1–8, 4–5 и 2–7, 3–6", () => {
     expect(standardBracketSeedOrder(8)).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
     const teams = Array.from({ length: 8 }, (_, i) =>
       team(i + 1, 1, i + 1),
@@ -84,7 +85,7 @@ describe("pairSeededBracket", () => {
     ]);
   });
 
-  it("для 4: 1–4 и 2–3", () => {
+  test("для 4: 1–4 и 2–3", () => {
     expect(standardBracketSeedOrder(4)).toEqual([1, 4, 2, 3]);
     const teams = Array.from({ length: 4 }, (_, i) =>
       team(i + 1, 1, i + 1),
@@ -96,7 +97,7 @@ describe("pairSeededBracket", () => {
     ]);
   });
 
-  it("для 16: 1/8 сводит так, что 1/4 = 1–8, 4–5 | 2–7, 3–6", () => {
+  test("для 16: 1/8 сводит так, что 1/4 = 1–8, 4–5 | 2–7, 3–6", () => {
     expect(standardBracketSeedOrder(16)).toEqual([
       1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11,
     ]);
@@ -145,8 +146,8 @@ describe("pairSeededBracket", () => {
   });
 });
 
-describe("allocateCups + AB", () => {
-  it("при AB забирает 16 в стык, остаток в C/D", () => {
+test.describe("allocateCups + AB", () => {
+  test("при AB забирает 16 в стык, остаток в C/D", () => {
     const ranked = Array.from({ length: 24 }, (_, i) =>
       team(i + 1, (i % 6) + 1, i < 6 ? 1 : i < 12 ? 2 : 3),
     );
@@ -164,8 +165,8 @@ describe("allocateCups + AB", () => {
   });
 });
 
-describe("generateBracketFixtures", () => {
-  it("для 8 команд: 7 матчей сетки + матч за 3 место", () => {
+test.describe("generateBracketFixtures", () => {
+  test("для 8 команд: 7 матчей сетки + матч за 3 место", () => {
     const teams = [
       team(1, 1, 1),
       team(2, 2, 1),
@@ -201,7 +202,7 @@ describe("generateBracketFixtures", () => {
     expect(semis.every((f) => f.loser_next_match_round === 3)).toBe(true);
   });
 
-  it("для 4 команд: проигравшие полуфинала (R1) идут в матч за 3 место", () => {
+  test("для 4 команд: проигравшие полуфинала (R1) идут в матч за 3 место", () => {
     const teams = [
       team(1, 1, 1),
       team(2, 2, 1),
@@ -218,7 +219,7 @@ describe("generateBracketFixtures", () => {
     expect(fixtures.filter((f) => f.is_third_place)).toHaveLength(1);
   });
 
-  it("без thirdPlace не создаёт матч за 3 место и не ведёт проигравших SF", () => {
+  test("без thirdPlace не создаёт матч за 3 место и не ведёт проигравших SF", () => {
     const teams = [
       team(1, 1, 1),
       team(2, 2, 1),
@@ -241,8 +242,8 @@ describe("generateBracketFixtures", () => {
   });
 });
 
-describe("resolveCupThirdPlace", () => {
-  it("для объекта: A всегда true, B/C/D по флагам", () => {
+test.describe("resolveCupThirdPlace", () => {
+  test("для объекта: A всегда true, B/C/D по флагам", () => {
     const config: CupStageConfig = {
       a: 8,
       b: 4,
@@ -257,7 +258,7 @@ describe("resolveCupThirdPlace", () => {
     expect(resolveCupThirdPlace(config, "D")).toBe(false);
   });
 
-  it("legacy boolean применяется ко всем кубкам", () => {
+  test("legacy boolean применяется ко всем кубкам", () => {
     const off: CupStageConfig = {
       a: 8,
       b: 4,
@@ -271,7 +272,7 @@ describe("resolveCupThirdPlace", () => {
   });
 });
 
-describe("resolveManualCupAllocation", () => {
+test.describe("resolveManualCupAllocation", () => {
   const ranked = Array.from({ length: 12 }, (_, i) =>
     team(i + 1, (i % 4) + 1, Math.floor(i / 4) + 1),
   );
@@ -283,7 +284,7 @@ describe("resolveManualCupAllocation", () => {
     ab_playoff: false,
   };
 
-  it("принимает ручной порядок посева в кубках", () => {
+  test("принимает ручной порядок посева в кубках", () => {
     const resolved = resolveManualCupAllocation(ranked, config, {
       A: [8, 7, 6, 5, 4, 3, 2, 1],
       B: [12, 11, 10, 9],
@@ -300,7 +301,7 @@ describe("resolveManualCupAllocation", () => {
     ]);
   });
 
-  it("отклоняет дубликаты и неверный размер", () => {
+  test("отклоняет дубликаты и неверный размер", () => {
     expect(
       resolveManualCupAllocation(ranked, config, {
         A: [1, 2, 3, 4, 5, 6, 7, 1],
@@ -316,8 +317,8 @@ describe("resolveManualCupAllocation", () => {
   });
 });
 
-describe("buildAllCupFixtures per-cup third place", () => {
-  it("создаёт матч за 3-е в A и C, но не в B", () => {
+test.describe("buildAllCupFixtures per-cup third place", () => {
+  test("создаёт матч за 3-е в A и C, но не в B", () => {
     const ranked = Array.from({ length: 16 }, (_, i) =>
       team(i + 1, (i % 4) + 1, Math.floor(i / 4) + 1),
     );
@@ -339,8 +340,8 @@ describe("buildAllCupFixtures per-cup third place", () => {
   });
 });
 
-describe("buildAbResultQualified", () => {
-  it("делит победителей и проигравших по порядку матчей", () => {
+test.describe("buildAbResultQualified", () => {
+  test("делит победителей и проигравших по порядку матчей", () => {
     const original = [
       team(1, 1, 1),
       team(2, 2, 2),

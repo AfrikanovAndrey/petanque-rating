@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   generateAllGroupFixtures,
   generateFrenchSystemFixtures,
@@ -9,8 +10,8 @@ import {
   validateGroupRoundPairings,
 } from "../groupStageService";
 
-describe("generateRoundRobinFixtures", () => {
-  it("для 4 команд: 3 тура, 6 матчей", () => {
+test.describe("generateRoundRobinFixtures", () => {
+  test("для 4 команд: 3 тура, 6 матчей", () => {
     const fixtures = generateRoundRobinFixtures(1, [10, 20, 30, 40]);
     expect(fixtures).toHaveLength(6);
     expect(new Set(fixtures.map((f) => f.round_number)).size).toBe(3);
@@ -20,13 +21,13 @@ describe("generateRoundRobinFixtures", () => {
     expect(new Set(pairs).size).toBe(6);
   });
 
-  it("для 5 команд: bye, 10 матчей, 5 туров", () => {
+  test("для 5 команд: bye, 10 матчей, 5 туров", () => {
     const fixtures = generateRoundRobinFixtures(1, [1, 2, 3, 4, 5]);
     expect(fixtures).toHaveLength(10);
     expect(new Set(fixtures.map((f) => f.round_number)).size).toBe(5);
   });
 
-  it("для 6 команд: в каждом туре команда не более чем в одном матче", () => {
+  test("для 6 команд: в каждом туре команда не более чем в одном матче", () => {
     const teamIds = [1406, 1839, 1911, 1900, 1834, 1958];
     const fixtures = generateRoundRobinFixtures(1, teamIds);
     expect(validateGroupRoundPairings(fixtures)).toBeNull();
@@ -39,20 +40,20 @@ describe("generateRoundRobinFixtures", () => {
   });
 });
 
-describe("isFrenchGroupMatches", () => {
-  it("круговая группа не считается французской сеткой", () => {
+test.describe("isFrenchGroupMatches", () => {
+  test("круговая группа не считается французской сеткой", () => {
     const fixtures = generateRoundRobinFixtures(3, [1955, 1900, 1904, 57, 1958]);
     expect(isFrenchGroupMatches(fixtures)).toBe(false);
   });
 
-  it("французская сетка определяется по ссылкам на следующие матчи", () => {
+  test("французская сетка определяется по ссылкам на следующие матчи", () => {
     const fixtures = generateFrenchSystemFixtures(1, [1, 2, 3, 4]);
     expect(isFrenchGroupMatches(fixtures)).toBe(true);
   });
 });
 
-describe("validateGroupRoundPairings", () => {
-  it("отклоняет две записи одной команды в туре", () => {
+test.describe("validateGroupRoundPairings", () => {
+  test("отклоняет две записи одной команды в туре", () => {
     const err = validateGroupRoundPairings([
       {
         group_number: 1,
@@ -76,7 +77,7 @@ describe("validateGroupRoundPairings", () => {
     expect(err).toMatch(/группе 1, туре 3.*1834/);
   });
 
-  it("допускает пустые слоты французской сетки", () => {
+  test("допускает пустые слоты французской сетки", () => {
     const err = validateGroupRoundPairings([
       {
         group_number: 1,
@@ -95,8 +96,8 @@ describe("validateGroupRoundPairings", () => {
   });
 });
 
-describe("generateAllGroupFixtures", () => {
-  it("нумерует дорожки сквозь группы", () => {
+test.describe("generateAllGroupFixtures", () => {
+  test("нумерует дорожки сквозь группы", () => {
     const fixtures = generateAllGroupFixtures([
       { group_number: 1, team_ids: [1, 2, 3, 4] },
       { group_number: 2, team_ids: [5, 6, 7, 8] },
@@ -105,7 +106,7 @@ describe("generateAllGroupFixtures", () => {
     expect(Math.max(...fixtures.map((f) => f.court))).toBe(fixtures.length);
   });
 
-  it("французская система: 5 матчей на группу из 4", () => {
+  test("французская система: 5 матчей на группу из 4", () => {
     const fixtures = generateAllGroupFixtures(
       [
         { group_number: 1, team_ids: [1, 2, 3, 4] },
@@ -124,8 +125,8 @@ describe("generateAllGroupFixtures", () => {
   });
 });
 
-describe("generateFrenchSystemFixtures", () => {
-  it("пары 1-го раунда по порядку жеребьёвки", () => {
+test.describe("generateFrenchSystemFixtures", () => {
+  test("пары 1-го раунда по порядку жеребьёвки", () => {
     const fixtures = generateFrenchSystemFixtures(1, [10, 20, 30, 40]);
     const semis = fixtures.filter((f) => f.round_number === 1);
     expect(semis[0]).toMatchObject({
@@ -145,8 +146,8 @@ describe("generateFrenchSystemFixtures", () => {
   });
 });
 
-describe("computeGroupStandings", () => {
-  it("считает победы, разницу и места", () => {
+test.describe("computeGroupStandings", () => {
+  test("считает победы, разницу и места", () => {
     const standings = computeGroupStandings(
       [1, 2, 3],
       [
@@ -164,7 +165,7 @@ describe("computeGroupStandings", () => {
     expect(standings[2].team_id).toBe(3);
   });
 
-  it("при равенстве побед у двоих ставит выше победителя личной встречи", () => {
+  test("при равенстве побед у двоих ставит выше победителя личной встречи", () => {
     // У 1 и 2 по 1 победе, 3 без побед; 1 обыграл 2 → 1 выше при худшей общей разнице
     const standings = computeGroupStandings(
       [1, 2, 3],
@@ -177,7 +178,7 @@ describe("computeGroupStandings", () => {
     expect(standings.map((s) => s.team_id)).toEqual([1, 2, 3]);
   });
 
-  it("при равенстве побед у троих не подменяет мини-таблицу одной личной встречей", () => {
+  test("при равенстве побед у троих не подменяет мини-таблицу одной личной встречей", () => {
     // У всех по 1 победе; 1 обыграл 2, но по разнице шаров 2 лучше
     const standings = computeGroupStandings(
       [1, 2, 3],
@@ -191,7 +192,7 @@ describe("computeGroupStandings", () => {
     expect(standings.map((s) => s.team_id)).toEqual([2, 3, 1]);
   });
 
-  it("для 3+ с равными победами использует мини-таблицу", () => {
+  test("для 3+ с равными победами использует мини-таблицу", () => {
     // Все по 1 победе в полной группе из 4? Проще: 3 команды, круг.
     // 1>2, 2>3, 3>1 — у всех 1 победа; места по разнице в мини (= общей)
     const standings = computeGroupStandings(
@@ -206,7 +207,7 @@ describe("computeGroupStandings", () => {
     expect(standings.map((s) => s.team_id)).toEqual([1, 3, 2]);
   });
 
-  it("при равенстве побед у троих учитывает победы только между ними", () => {
+  test("при равенстве побед у троих учитывает победы только между ними", () => {
     // Команда 4 вне спора (0 побед). У 1,2,3 по 2 победы каждая (обыграли 4 и по кругу).
     // Мини-таблица 1-2-3 решает места между ними.
     const standings = computeGroupStandings(
@@ -227,7 +228,7 @@ describe("computeGroupStandings", () => {
     expect(standings[3].team_id).toBe(4);
   });
 
-  it("при полном равенстве побед и личных использует разницу и забитые", () => {
+  test("при полном равенстве побед и личных использует разницу и забитые", () => {
     // 1 и 2 не играли друг с другом; у обоих 1 победа
     const standings = computeGroupStandings(
       [1, 2, 3],
@@ -240,7 +241,7 @@ describe("computeGroupStandings", () => {
     expect(standings.map((s) => s.team_id)).toEqual([2, 1, 3]);
   });
 
-  it("при равной разнице выше команда с большим числом выигранных шаров", () => {
+  test("при равной разнице выше команда с большим числом выигранных шаров", () => {
     const standings = computeGroupStandings(
       [1, 2, 3],
       [
@@ -253,8 +254,8 @@ describe("computeGroupStandings", () => {
   });
 });
 
-describe("getCrossTableCell", () => {
-  it("возвращает счёт с точки зрения строки", () => {
+test.describe("getCrossTableCell", () => {
+  test("возвращает счёт с точки зрения строки", () => {
     const matches = [
       { team_a_id: 1, team_b_id: 2, score_a: 8, score_b: 13 },
     ];
@@ -271,8 +272,8 @@ describe("getCrossTableCell", () => {
   });
 });
 
-describe("computeFrenchGroupStandings", () => {
-  it("ставит места по верхнему, нижнему и решающему матчам", () => {
+test.describe("computeFrenchGroupStandings", () => {
+  test("ставит места по верхнему, нижнему и решающему матчам", () => {
     const standings = computeFrenchGroupStandings(
       [1, 2, 3, 4],
       [
@@ -320,7 +321,7 @@ describe("computeFrenchGroupStandings", () => {
     expect(standings.map((s) => s.place)).toEqual([1, 2, 3, 4]);
   });
 
-  it("не ставит места, пока не завершён 3-й тур", () => {
+  test("не ставит места, пока не завершён 3-й тур", () => {
     const standings = computeFrenchGroupStandings(
       [1, 2, 3, 4],
       [

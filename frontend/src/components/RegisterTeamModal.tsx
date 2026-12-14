@@ -56,9 +56,9 @@ function getSlotConfig(type: TournamentType): SlotCfg {
       return { slots: 2, min: 2, max: 2, genders: [undefined, undefined] };
     case TournamentType.TEAM:
       return {
-        slots: 4,
-        min: 4,
-        max: 4,
+        slots: 1,
+        min: 1,
+        max: Infinity,
         genders: [undefined, undefined, undefined, undefined],
       };
     case TournamentType.TRIPLETTE:
@@ -157,12 +157,12 @@ export const RegisterTeamModal: React.FC<Props> = ({
     setFormError("");
 
     const payload: RegisterTournamentSlotPayload[] = [];
-    for (let i = 0; i < cfg.slots; i++) {
+    for (let i = 0; i < slots.length; i++) {
       if (asNew[i]) {
-        const t = newNames[i].trim();
+        const t = (newNames[i] ?? "").trim();
         if (t.length < 2) {
           setFormError(
-            `Укажите ФИО для «${buildPlayerFieldLabel(i, cfg.slots, cfg.genders[i])}» (не короче 2 символов).`
+            `Укажите ФИО для «${buildPlayerFieldLabel(i, slots.length, cfg.genders[i])}» (не короче 2 символов).`
           );
           return;
         }
@@ -176,16 +176,16 @@ export const RegisterTeamModal: React.FC<Props> = ({
             : newGenders[i];
         if (genderEff !== "male" && genderEff !== "female") {
           setFormError(
-            `Укажите пол для «${buildPlayerFieldLabel(i, cfg.slots, cfg.genders[i])}».`
+            `Укажите пол для «${buildPlayerFieldLabel(i, slots.length, cfg.genders[i])}».`
           );
           return;
         }
-        const lic = newLicenses[i].trim();
+        const lic = (newLicenses[i] ?? "").trim();
         if (lic.length > 20) {
           setFormError("Номер лицензии не длиннее 20 символов.");
           return;
         }
-        const city = newCities[i].trim();
+        const city = (newCities[i] ?? "").trim();
         if (city.length > 100) {
           setFormError("Название города не длиннее 100 символов.");
           return;
@@ -207,6 +207,7 @@ export const RegisterTeamModal: React.FC<Props> = ({
         payload.push({ kind: "empty" });
         continue;
       }
+      if (tournament.type === TournamentType.TEAM) continue;
       setFormError("Заполните все поля, выбрав игроков из списка.");
       return;
     }
@@ -230,7 +231,7 @@ export const RegisterTeamModal: React.FC<Props> = ({
         return;
       }
     } else {
-      if (filled !== cfg.slots) {
+      if (tournament.type === TournamentType.TEAM ? filled === 0 : filled !== cfg.slots) {
         setFormError("Заполните все поля состава.");
         return;
       }
@@ -332,13 +333,16 @@ export const RegisterTeamModal: React.FC<Props> = ({
             )}
           </div>
 
+          {tournament.type === TournamentType.TEAM && (
+            <button type="button" onClick={() => setSlots(prev => [...prev, null])}>Добавить игрока</button>
+          )}
           {slots.map((slot, i) => (
             <div
               key={i}
               className="space-y-2 rounded-md border border-gray-100 bg-gray-50/60 p-3"
             >
               <div className="text-sm font-medium text-gray-900">
-                {buildPlayerFieldLabel(i, cfg.slots, cfg.genders[i])}
+                {buildPlayerFieldLabel(i, slots.length, cfg.genders[i])}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">

@@ -1,3 +1,4 @@
+import { ratingTournamentCondition } from "../utils/ratingTournament";
 import { Request, Response } from "express";
 import { pool } from "../config/database";
 import { RowDataPacket } from "mysql2";
@@ -98,7 +99,7 @@ export class RatingController {
     asOfDateStr: string
   ): Promise<number> {
     const [tournamentsRows] = await pool.execute<RowDataPacket[]>(
-      "SELECT COUNT(*) as count FROM tournaments WHERE YEAR(date) = ? AND date <= ?",
+      `SELECT COUNT(*) as count FROM tournaments t WHERE YEAR(date) = ? AND date <= ? AND ${ratingTournamentCondition}`,
       [refYear, asOfDateStr]
     );
     const hasTournamentsThisYear = (tournamentsRows[0] as any).count > 0;
@@ -170,7 +171,7 @@ export class RatingController {
            FROM tournament_results tr
            JOIN teams tm ON tr.team_id = tm.id
            JOIN team_players tp ON tm.id = tp.team_id
-           JOIN tournaments t ON tr.tournament_id = t.id
+           JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
            WHERE ${whereClause} AND t.results_validated_at IS NOT NULL
            ORDER BY tr.points DESC, t.date DESC`,
           [playerId, minDateStr]
@@ -272,7 +273,7 @@ export class RatingController {
            JOIN teams tm ON tr.team_id = tm.id
            JOIN team_players tp ON tm.id = tp.team_id
            JOIN players p2 ON tp.player_id = p2.id
-           JOIN tournaments t ON tr.tournament_id = t.id
+           JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
            WHERE EXISTS (
              SELECT 1 FROM team_players tp2 WHERE tp2.team_id = tr.team_id AND tp2.player_id = ?
            ) AND tr.points > 0 AND t.date >= ? AND t.date <= ? AND t.results_validated_at IS NOT NULL${additionalWhere}
@@ -384,7 +385,7 @@ export class RatingController {
          JOIN teams tm ON tr.team_id = tm.id
          JOIN team_players tp ON tm.id = tp.team_id
          JOIN players p2 ON tp.player_id = p2.id
-         JOIN tournaments t ON tr.tournament_id = t.id
+         JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
          WHERE EXISTS (
            SELECT 1 FROM team_players tp2 WHERE tp2.team_id = tr.team_id AND tp2.player_id = ?
          ) AND tr.points > 0 AND t.date >= ? AND t.results_validated_at IS NOT NULL${additionalWhere}
@@ -476,7 +477,7 @@ export class RatingController {
          JOIN teams tm ON tr.team_id = tm.id
          JOIN team_players tp ON tm.id = tp.team_id
          JOIN players p2 ON tp.player_id = p2.id
-         JOIN tournaments t ON tr.tournament_id = t.id
+         JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
          WHERE EXISTS (
            SELECT 1 FROM team_players tp2 WHERE tp2.team_id = tr.team_id AND tp2.player_id = ?
          ) AND tr.points > 0 AND t.date >= ? AND t.date <= ? AND t.results_validated_at IS NOT NULL${additionalWhere}

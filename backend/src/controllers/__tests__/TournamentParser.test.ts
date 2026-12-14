@@ -1,8 +1,9 @@
+import { expect, test } from "@playwright/test";
 import { parseCupValue, parseCupPosition } from "../../utils/cupValidators";
 import { CupPosition } from "../../types";
 
-describe("parseCupValue", () => {
-  describe("Латинские буквы", () => {
+test.describe("parseCupValue", () => {
+  test.describe("Латинские буквы", () => {
     test("должна вернуть 'A' для латинской 'A' в верхнем регистре", () => {
       expect(parseCupValue("A")).toBe("A");
     });
@@ -28,7 +29,7 @@ describe("parseCupValue", () => {
     });
   });
 
-  describe("Кириллические буквы", () => {
+  test.describe("Кириллические буквы", () => {
     test("должна вернуть 'A' для кириллической 'А' в верхнем регистре", () => {
       expect(parseCupValue("А")).toBe("A");
     });
@@ -54,7 +55,7 @@ describe("parseCupValue", () => {
     });
   });
 
-  describe("Обработка пробелов", () => {
+  test.describe("Обработка пробелов", () => {
     test("должна вернуть 'A' для '  A  ' с пробелами", () => {
       expect(parseCupValue("  A  ")).toBe("A");
     });
@@ -64,9 +65,9 @@ describe("parseCupValue", () => {
     });
   });
 
-  describe("Некорректные значения", () => {
-    test("должна вернуть null для латинской 'D'", () => {
-      expect(parseCupValue("D")).toBeNull();
+  test.describe("Некорректные значения", () => {
+    test("должна вернуть null для латинской 'E'", () => {
+      expect(parseCupValue("E")).toBeNull();
     });
 
     test("должна вернуть null для кириллической 'Г'", () => {
@@ -99,8 +100,8 @@ describe("parseCupValue", () => {
   });
 });
 
-describe("parseCupPosition", () => {
-  describe("Числовые позиции", () => {
+test.describe("parseCupPosition", () => {
+  test.describe("Числовые позиции", () => {
     test("должна вернуть CupPosition.WINNER для '1'", () => {
       expect(parseCupPosition("1")).toBe(CupPosition.WINNER);
     });
@@ -114,7 +115,7 @@ describe("parseCupPosition", () => {
     });
   });
 
-  describe("Раунды", () => {
+  test.describe("Раунды", () => {
     test("должна вернуть CupPosition.ROUND_OF_4 для '1/2'", () => {
       expect(parseCupPosition("1/2")).toBe(CupPosition.ROUND_OF_4);
     });
@@ -128,7 +129,7 @@ describe("parseCupPosition", () => {
     });
   });
 
-  describe("Обработка пробелов", () => {
+  test.describe("Обработка пробелов", () => {
     test("должна вернуть CupPosition.WINNER для '  1  ' с пробелами", () => {
       expect(parseCupPosition("  1  ")).toBe(CupPosition.WINNER);
     });
@@ -142,7 +143,7 @@ describe("parseCupPosition", () => {
     });
   });
 
-  describe("Некорректные значения", () => {
+  test.describe("Некорректные значения", () => {
     test("должна вернуть null для '0'", () => {
       expect(parseCupPosition("0")).toBeNull();
     });

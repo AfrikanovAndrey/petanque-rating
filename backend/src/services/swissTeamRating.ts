@@ -1,3 +1,4 @@
+import { ratingTournamentCondition } from "../utils/ratingTournament";
 import { pool } from "../config/database";
 import { RowDataPacket } from "mysql2/promise";
 import { TournamentType } from "../types";
@@ -21,7 +22,7 @@ async function getBestResultsCount(
   asOfDateStr: string,
 ): Promise<number> {
   const [tournamentsRows] = await pool.execute<RowDataPacket[]>(
-    "SELECT COUNT(*) as count FROM tournaments WHERE YEAR(date) = ? AND date <= ?",
+    `SELECT COUNT(*) as count FROM tournaments t WHERE YEAR(date) = ? AND date <= ? AND ${ratingTournamentCondition}`,
     [refYear, asOfDateStr],
   );
   const hasTournamentsThisYear = Number(tournamentsRows[0]?.count ?? 0) > 0;
@@ -90,7 +91,7 @@ export async function loadPlayerTotalPointsMap(
     const [rows] = await pool.execute<RowDataPacket[]>(
       `SELECT tr.points
        FROM tournament_results tr
-       JOIN tournaments t ON tr.tournament_id = t.id
+       JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
        WHERE EXISTS (
          SELECT 1 FROM team_players tp
          WHERE tp.team_id = tr.team_id AND tp.player_id = ?

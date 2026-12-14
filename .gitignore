@@ -125,3 +125,4 @@ Thumbs.db
 .playwright-mcp
 
 uploads/*
+/backend/test-results/

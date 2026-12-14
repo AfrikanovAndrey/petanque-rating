@@ -1,3 +1,4 @@
+import { expect, test } from "@playwright/test";
 import {
   calculateWins,
   calculateLoses,
@@ -5,9 +6,9 @@ import {
 } from "../winsLosesCalculator";
 import { CupPosition } from "../../types";
 
-describe("WinsLosesCalculator", () => {
-  describe("calculateWins", () => {
-    it("должен правильно рассчитывать победы для CUP_WINNER", () => {
+test.describe("WinsLosesCalculator", () => {
+  test.describe("calculateWins", () => {
+    test("должен правильно рассчитывать победы для CUP_WINNER", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.WINNER;
 
@@ -17,7 +18,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(6);
     });
 
-    it("должен правильно рассчитывать победы для CUP_RUNNER_UP", () => {
+    test("должен правильно рассчитывать победы для CUP_RUNNER_UP", () => {
       const qualifying_wins = 4;
       const cup_position = CupPosition.RUNNER_UP;
 
@@ -27,7 +28,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(6);
     });
 
-    it("должен правильно рассчитывать победы для CUP_THIRD_PLACE", () => {
+    test("должен правильно рассчитывать победы для CUP_THIRD_PLACE", () => {
       const qualifying_wins = 2;
       const cup_position = CupPosition.THIRD_PLACE;
 
@@ -37,7 +38,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(4);
     });
 
-    it("должен правильно рассчитывать победы для CUP_SEMI_FINAL", () => {
+    test("должен правильно рассчитывать победы для CUP_SEMI_FINAL", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.ROUND_OF_4;
 
@@ -47,7 +48,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(4);
     });
 
-    it("должен правильно рассчитывать победы для CUP_QUARTER_FINAL", () => {
+    test("должен правильно рассчитывать победы для CUP_QUARTER_FINAL", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.ROUND_OF_8;
 
@@ -57,7 +58,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(3);
     });
 
-    it("должен работать со строковыми значениями cup_position", () => {
+    test("должен работать со строковыми значениями cup_position", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.WINNER;
 
@@ -66,7 +67,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(6);
     });
 
-    it("должен обрабатывать нулевое количество qualifying_wins", () => {
+    test("должен обрабатывать нулевое количество qualifying_wins", () => {
       const qualifying_wins = 0;
       const cup_position = CupPosition.WINNER;
 
@@ -77,8 +78,8 @@ describe("WinsLosesCalculator", () => {
     });
   });
 
-  describe("calculateLoses", () => {
-    it("должен правильно рассчитывать поражения для CUP_WINNER", () => {
+  test.describe("calculateLoses", () => {
+    test("должен правильно рассчитывать поражения для CUP_WINNER", () => {
       const qualifying_wins = 5;
       const cup_position = CupPosition.WINNER;
 
@@ -88,7 +89,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(0);
     });
 
-    it("должен правильно рассчитывать поражения для CUP_RUNNER_UP", () => {
+    test("должен правильно рассчитывать поражения для CUP_RUNNER_UP", () => {
       const qualifying_wins = 4;
       const cup_position = CupPosition.RUNNER_UP;
 
@@ -98,7 +99,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(2);
     });
 
-    it("должен правильно рассчитывать поражения для CUP_THIRD_PLACE", () => {
+    test("должен правильно рассчитывать поражения для CUP_THIRD_PLACE", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.THIRD_PLACE;
 
@@ -108,7 +109,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(3);
     });
 
-    it("должен правильно рассчитывать поражения для CUP_SEMI_FINAL", () => {
+    test("должен правильно рассчитывать поражения для CUP_SEMI_FINAL", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.ROUND_OF_4;
 
@@ -118,7 +119,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(3);
     });
 
-    it("должен правильно рассчитывать поражения для CUP_QUARTER_FINAL", () => {
+    test("должен правильно рассчитывать поражения для CUP_QUARTER_FINAL", () => {
       const qualifying_wins = 2;
       const cup_position = CupPosition.ROUND_OF_8;
 
@@ -128,7 +129,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(3);
     });
 
-    it("должен обрабатывать случай с нулевыми квалификационными победами", () => {
+    test("должен обрабатывать случай с нулевыми квалификационными победами", () => {
       const qualifying_wins = 0;
       const cup_position = CupPosition.RUNNER_UP;
 
@@ -138,7 +139,7 @@ describe("WinsLosesCalculator", () => {
       expect(result).toBe(6);
     });
 
-    it("должен работать со строковыми значениями cup_position", () => {
+    test("должен работать со строковыми значениями cup_position", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.ROUND_OF_4;
 
@@ -148,8 +149,8 @@ describe("WinsLosesCalculator", () => {
     });
   });
 
-  describe("calculateWinsAndLoses", () => {
-    it("должен возвращать объект с правильными значениями wins и loses", () => {
+  test.describe("calculateWinsAndLoses", () => {
+    test("должен возвращать объект с правильными значениями wins и loses", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.RUNNER_UP;
 
@@ -161,7 +162,7 @@ describe("WinsLosesCalculator", () => {
       });
     });
 
-    it("должен правильно рассчитывать для победителя кубка", () => {
+    test("должен правильно рассчитывать для победителя кубка", () => {
       const qualifying_wins = 4;
       const cup_position = CupPosition.WINNER;
 
@@ -174,8 +175,8 @@ describe("WinsLosesCalculator", () => {
     });
   });
 
-  describe("Реальные сценарии турнира", () => {
-    it("должен правильно рассчитывать для идеального победителя (5-0 в квалификации + победа в кубке)", () => {
+  test.describe("Реальные сценарии турнира", () => {
+    test("должен правильно рассчитывать для идеального победителя (5-0 в квалификации + победа в кубке)", () => {
       const qualifying_wins = 5;
       const cup_position = CupPosition.WINNER;
 
@@ -187,7 +188,7 @@ describe("WinsLosesCalculator", () => {
       });
     });
 
-    it("должен правильно рассчитывать для финалиста с хорошей квалификацией", () => {
+    test("должен правильно рассчитывать для финалиста с хорошей квалификацией", () => {
       const qualifying_wins = 4;
       const cup_position = CupPosition.RUNNER_UP;
 
@@ -199,7 +200,7 @@ describe("WinsLosesCalculator", () => {
       });
     });
 
-    it("должен правильно рассчитывать для полуфиналиста", () => {
+    test("должен правильно рассчитывать для полуфиналиста", () => {
       const qualifying_wins = 3;
       const cup_position = CupPosition.ROUND_OF_4;
 

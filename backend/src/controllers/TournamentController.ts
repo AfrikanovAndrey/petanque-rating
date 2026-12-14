@@ -637,7 +637,7 @@ export class TournamentController {
 
     switch (type) {
       case TournamentType.TEAM:
-        return n === 4 ? null : "Для командного турнира нужны 4 игрока.";
+        return n > 0 ? null : "Укажите хотя бы одного игрока.";
       case TournamentType.TRIPLETTE:
         if (n < 3 || n > 4) {
           return "В триплете укажите от 3 до 4 игроков.";

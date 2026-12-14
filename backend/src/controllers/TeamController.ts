@@ -1,3 +1,4 @@
+import { ratingTournamentCondition } from "../utils/ratingTournament";
 import { Request, Response } from "express";
 import { TeamModel, TeamWithMembers } from "../models/TeamModel";
 import { PlayerModel } from "../models/PlayerModel";
@@ -103,10 +104,10 @@ export class TeamController {
         });
       }
 
-      if (player_ids.length < 1 || player_ids.length > 4) {
+      if (player_ids.length < 1) {
         return res.status(400).json({
           success: false,
-          message: "В команде должно быть от 1 до 4 игроков",
+          message: "Укажите хотя бы одного игрока",
         });
       }
 
@@ -147,10 +148,10 @@ export class TeamController {
         });
       }
 
-      if (player_ids.length < 1 || player_ids.length > 4) {
+      if (player_ids.length < 1) {
         return res.status(400).json({
           success: false,
-          message: "В команде должно быть от 1 до 4 игроков",
+          message: "Укажите хотя бы одного игрока",
         });
       }
 
@@ -293,7 +294,7 @@ export class TeamController {
             t.name as tournament_name,
             t.date as tournament_date
           FROM tournament_results tr
-          JOIN tournaments t ON tr.tournament_id = t.id
+          JOIN tournaments t ON tr.tournament_id = t.id AND ${ratingTournamentCondition}
           WHERE tr.team_id = ?
             AND t.results_validated_at IS NOT NULL
           ORDER BY tr.points DESC, t.date DESC

@@ -405,6 +405,7 @@ export class TournamentRegistrationModel {
     currentTeamId: number,
     nextTeamId: number,
     connection?: PoolConnection,
+    roster: RegistrationRosterStored | null = null,
   ): Promise<boolean> {
     const exec = connection ?? pool;
     const hasUpdatedAt = await this.hasColumn("updated_at");
@@ -413,7 +414,8 @@ export class TournamentRegistrationModel {
     let setClause = hasUpdatedAt ? "team_id = ?, updated_at = NOW()" : "team_id = ?";
     const params: (number | string)[] = [nextTeamId];
     if (hasRosterJson) {
-      setClause += ", registration_roster_json = NULL";
+      setClause += roster ? ", registration_roster_json = CAST(? AS JSON)" : ", registration_roster_json = NULL";
+      if (roster) params.push(JSON.stringify(roster));
     }
     setClause += ", is_confirmed = 0";
     params.push(tournamentId, currentTeamId);

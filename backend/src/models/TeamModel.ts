@@ -87,16 +87,13 @@ export class TeamModel {
   }
 
   /**
-   * Создать команду из отсортированных по фамилиям игроков
+   * Создать команду и связать её с игроками из базы в порядке заявки.
+   * Если все игроки новые, их данные пока хранятся только в составе заявки.
    */
   static async createTeam(
     playerIds: number[],
     connection?: PoolConnection
   ): Promise<number> {
-    if (playerIds.length > 4) {
-      throw new Error("В команде не больше 4 игроков");
-    }
-
     const useExternalConnection = !!connection;
     const conn = connection || (await pool.getConnection());
 
@@ -166,7 +163,7 @@ export class TeamModel {
     playerIds: number[],
     connection?: PoolConnection
   ): Promise<Team | null> {
-    if (playerIds.length < 1 || playerIds.length > 4) {
+    if (playerIds.length < 1) {
       return null;
     }
 
@@ -194,7 +191,7 @@ export class TeamModel {
     playerIds: number[],
     connection?: PoolConnection
   ): Promise<Team | null> {
-    if (playerIds.length < 1 || playerIds.length > 4) {
+    if (playerIds.length < 1) {
       return null;
     }
 

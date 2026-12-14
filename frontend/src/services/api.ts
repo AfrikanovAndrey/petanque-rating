@@ -541,10 +541,12 @@ export const adminApi = {
   updateTournamentRegistrationTeam: (
     tournamentId: number,
     teamId: number,
-    player_ids: number[]
+    player_ids: number[],
+    slot_player_ids?: (number | null)[]
   ): Promise<AxiosResponse<ApiResponse>> =>
     api.put(`/admin/tournaments/${tournamentId}/registration/${teamId}`, {
       player_ids,
+      slot_player_ids,
     }),
 
   // Удалить заявку команды на турнир
