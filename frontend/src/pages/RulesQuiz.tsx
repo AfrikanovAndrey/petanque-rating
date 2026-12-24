@@ -21,7 +21,7 @@ function getQuestions(mode: number) {
 
 export default function RulesQuiz() {
   const [mode, setMode] = useState(0);
-  const [list, setList] = useState(() => getQuestions(0));
+  const [list, setList] = useState<typeof questions>([]);
   const [index, setIndex] = useState(0);
   const [errors, setErrors] = useState<typeof questions>([]);
   const [selected, setSelected] = useState<number[]>([]);
@@ -53,16 +53,37 @@ export default function RulesQuiz() {
   return (
     <div className="rules-quiz">
       <div className="rq-row">
-        <h1>Петанк · 2027</h1>
+        <h1>Проверь свои знания по правилам игры</h1>
         <select aria-label="Выбор темы" value={mode} onChange={event => {
           const next = Number(event.target.value);
           setMode(next);
-          start(getQuestions(next));
+          if (list.length) start(getQuestions(next));
         }}>
           {topics.map((topic, i) => <option key={topic} value={i}>{topic} · {sets[i].length}</option>)}
         </select>
       </div>
-      {item ? (
+      {!list.length ? (
+        <article className="text-center">
+          <h2>Добро пожаловать в квиз по правилам петанка!</h2>
+          <p>
+            Выберите конкретную тему или оставьте «Все темы», чтобы получить
+            вопросы из разных разделов. В каждом раунде — <strong>20 случайных вопросов</strong> без повторений.
+          </p>
+          <p className="mt-3">
+            Отметьте все верные варианты из трёх и нажмите «Проверить».                       
+          </p>
+          <p className="mt-3">
+            Правильных ответов может быть от одного до трёх. 
+          </p>
+          <p className="mt-3">
+            После каждого ответа вы увидите правильный ответ с пояснением.
+          </p>
+          <p className="mt-3">
+            А в конце сможете повторить вопросы, в которых ошиблись.
+          </p>
+          <button onClick={() => start(getQuestions(mode))}>Начать квиз</button>
+        </article>
+      ) : item ? (
         <article>
           <div className="rq-row">
             <b>{item.topic}</b>
