@@ -1,185 +1,120 @@
-import React, { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import rawQuiz from "../rules-quiz/questions.json";
+import { useState } from "react";
+import { questions } from "../rules-quiz/questions.json";
+import "./RulesQuiz.css";
 
-const PASS_RATIO = 0.7;
+const all = "Все темы";
+const changes = "★ Изменения";
+const topics = [all, changes, ...new Set(questions.map(q => q.topic))];
+const sets = topics.map(topic => questions.filter(q =>
+  topic === all || (topic === changes ? q.question.startsWith("★") : q.topic === topic)
+));
 
-interface QuizAnswerOption {
-  answer: string;
-  is_correct: boolean;
-}
-
-interface QuizQuestionItem {
-  question: string;
-  answer: QuizAnswerOption[];
-}
-
-interface PreparedQuestion {
-  question: string;
-  shuffledOptions: QuizAnswerOption[];
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+function getQuestions(mode: number) {
+  const pool = [...sets[mode]];
+  const sampleSize = Math.min(20, pool.length);
+  for (let i = 0; i < sampleSize; i++) {
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return arr;
+  return pool.slice(0, sampleSize);
 }
 
-function prepareQuestions(items: QuizQuestionItem[]): PreparedQuestion[] {
-  return items.map((q) => ({
-    question: q.question,
-    shuffledOptions: shuffle(q.answer),
-  }));
-}
+export default function RulesQuiz() {
+  const [mode, setMode] = useState(0);
+  const [list, setList] = useState(() => getQuestions(0));
+  const [index, setIndex] = useState(0);
+  const [errors, setErrors] = useState<typeof questions>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [checked, setChecked] = useState(false);
+  const item = list[index];
+  const correct = item?.answer.every((option, i) => option.is_correct === selected.includes(i));
+  const completed = index + Number(checked);
+  const score = completed - errors.length;
 
-type Phase = "intro" | "quiz" | "results";
+  function goTo(next: number) {
+    setIndex(next);
+    setChecked(false);
+    setSelected([]);
+    window.scrollTo(0, 0);
+  }
 
-const RulesQuiz: React.FC = () => {
-  const sourceQuestions = rawQuiz.questions as QuizQuestionItem[];
+  function start(next: typeof questions) {
+    setList(next);
+    setErrors([]);
+    goTo(0);
+  }
 
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [prepared, setPrepared] = useState<PreparedQuestion[]>([]);
-  const [step, setStep] = useState(0);
-  const [correctFlags, setCorrectFlags] = useState<boolean[]>([]);
-
-  const total = sourceQuestions.length;
-  const passNeed = useMemo(
-    () => Math.max(1, Math.ceil(total * PASS_RATIO)),
-    [total],
-  );
-
-  const startQuiz = useCallback(() => {
-    setPrepared(prepareQuestions(sourceQuestions));
-    setStep(0);
-    setCorrectFlags([]);
-    setPhase("quiz");
-  }, [sourceQuestions]);
-
-  const current = phase === "quiz" ? prepared[step] : undefined;
-
-  const onPickOption = (option: QuizAnswerOption) => {
-    if (phase !== "quiz" || !current) return;
-
-    const nextFlags = [...correctFlags, option.is_correct];
-    setCorrectFlags(nextFlags);
-
-    if (step + 1 >= prepared.length) {
-      setPhase("results");
-    } else {
-      setStep((s) => s + 1);
-    }
-  };
-
-  const correctCount = correctFlags.filter(Boolean).length;
-  const passed =
-    correctFlags.length > 0 && correctCount >= passNeed;
-
-  const resetToIntro = () => {
-    setPhase("intro");
-    setPrepared([]);
-    setStep(0);
-    setCorrectFlags([]);
-  };
+  function submit() {
+    if (checked) return goTo(index + 1);
+    if (!correct) setErrors([...errors, item]);
+    setChecked(true);
+  }
 
   return (
-    <div className="max-w-2xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
-      <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2 text-center">
-        Квиз по правилам
-      </h1>
-      <p className="text-sm text-gray-500 text-center mb-6 sm:mb-8">
-        <Link to="/" className="text-primary-600 hover:text-primary-700">
-          На главную
-        </Link>
-      </p>
-
-      {phase === "intro" && (
-        <div className="card p-6 sm:p-8">
-          <p className="text-gray-700 leading-relaxed mb-4">
-            Этот квиз помогает проверить и закрепить знания по столицам европейских стран.<br/>
-
-            На каждом шаге показывается один вопрос с несколькими вариантами ответа.
-          </p>
-          <p className="text-gray-700 leading-relaxed mb-6">
-            В конце отображается число верных ответов и статус прохождения:
-            зачёт ставится, если доля правильных ответов не ниже{" "}
-            {Math.round(PASS_RATIO * 100)}% (для текущего набора нужно минимум{" "}
-            {passNeed} из {total} верных).
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:justify-center">
-            <button type="button" className="btn-primary" onClick={startQuiz}>
-              Начать
-            </button>
+    <div className="rules-quiz">
+      <div className="rq-row">
+        <h1>Петанк · 2027</h1>
+        <select aria-label="Выбор темы" value={mode} onChange={event => {
+          const next = Number(event.target.value);
+          setMode(next);
+          start(getQuestions(next));
+        }}>
+          {topics.map((topic, i) => <option key={topic} value={i}>{topic} · {sets[i].length}</option>)}
+        </select>
+      </div>
+      {item ? (
+        <article>
+          <div className="rq-row">
+            <b>{item.topic}</b>
+            <small>{index + 1} / {list.length} · Верно {score}</small>
           </div>
-        </div>
-      )}
-
-      {phase === "quiz" && current && (
-        <div className="card p-6 sm:p-8">
-          <p className="text-sm text-gray-500 mb-4">
-            Вопрос {step + 1} из {prepared.length}
-          </p>
-          <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-6">
-            {current.question}
-          </h2>
-          <ul className="space-y-3">
-            {current.shuffledOptions.map((opt) => (
-              <li key={`${step}-${opt.answer}`}>
-                <button
-                  type="button"
-                  className="w-full text-left px-4 py-3 rounded-lg border border-gray-200 bg-white hover:border-primary-400 hover:bg-primary-50/50 transition-colors text-gray-900"
-                  onClick={() => onPickOption(opt)}
-                >
-                  {opt.answer}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {phase === "results" && (
-        <div className="card p-6 sm:p-8 text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Результат
-          </h2>
-          <p className="text-gray-700 mb-2">
-            Верных ответов:{" "}
-            <span className="font-semibold text-gray-900">
-              {correctCount} из {correctFlags.length}
-            </span>
-          </p>
-          <p className="text-gray-700 mb-6">
-            Для зачёта требовалось:{" "}
-            <span className="font-semibold">{passNeed}</span> из {total}.
-          </p>
-          <div
-            className={`inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-semibold mb-8 ${
-              passed
-                ? "bg-success-100 text-success-800"
-                : "bg-warning-100 text-warning-800"
-            }`}
-          >
-            {passed ? "Статус: пройден" : "Статус: не пройден"}
+          <progress aria-label="Отвечено" max={list.length} value={completed} />
+          <fieldset>
+            <legend>{item.question}</legend>
+            <small>Выберите все верные ответы. Их может быть от одного до трёх.</small>
+            {item.answer.map((option, i) => {
+              const active = selected.includes(i);
+              const status = option.is_correct ? "ok" : active ? "bad" : "";
+              return (
+                <label key={i} className={checked ? status : active ? "selected" : ""}>
+                  <input type="checkbox" checked={active} disabled={checked}
+                    onChange={() => setSelected(active ? selected.filter(n => n !== i) : [...selected, i])} />
+                  <span>{"АБВ"[i]}. {option.answer}</span>
+                  {checked && status && <b>{option.is_correct ? "✓" : "✕"}</b>}
+                </label>
+              );
+            })}
+          </fieldset>
+          <div aria-live="polite">
+            {checked && (
+              <section className={correct ? "ok" : "bad"}>
+                <b>{correct ? "Верно!" : "Верные варианты — " + item.answer
+                  .map((option, i) => option.is_correct ? "АБВ"[i] : "").filter(Boolean).join(", ")}</b>
+                <p>{item.hint}</p>
+                <small>{item.reference}</small>
+              </section>
+            )}
           </div>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button type="button" className="btn-primary" onClick={startQuiz}>
-              Пройти снова
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={resetToIntro}
-            >
-              К описанию
-            </button>
+          <button className="block mx-auto" disabled={!selected.length} onClick={submit}>
+            {!checked ? "Проверить" : index + 1 === list.length ? "Результат" : "Далее"}
+          </button>
+        </article>
+      ) : (
+        <article aria-live="polite">
+          <small>Результат</small>
+          <h2>{score} из {list.length} верно</h2>
+          <div className="rq-row">
+            <button onClick={() => start(getQuestions(mode))}>Пройти заново</button>
+            {errors.length > 0 && <button onClick={() => start(errors)}>Повторить ошибки ({errors.length})</button>}
           </div>
-        </div>
+        </article>
       )}
+      <small>★ — изменения правил. При смене темы счёт начинается заново.</small>
+      <details>
+        <summary>Документы</summary>
+        <small>«Правила петанка 2027» (редакция декабря 2026 года), «Комментарии к правилам» РФП,
+          «Основные изменения в правилах игры в петанк с 2027 года», редакция декабря 2020 года.</small>
+      </details>
     </div>
   );
-};
-
-export default RulesQuiz;
+}
